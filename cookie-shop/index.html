@@ -368,8 +368,7 @@
   .venture:first-child { border-top: 0; padding-top: 0; }
   .venture:last-child { padding-bottom: 0; }
   .venture p { margin: 2px 0 10px; font-size: 13px; color: var(--muted); }
-  .venture .flavors { display: grid; gap: 8px; }
-  .venture button { width: 100%; padding: 9px 12px; font-size: 13px; min-height: 40px; }
+  .venture > button { width: 100%; padding: 9px 12px; font-size: 13px; min-height: 40px; }
   .heat { height: 8px; background: var(--cream); border-radius: 99px; overflow: hidden; margin: 8px 0 4px; }
   .heat > div { height: 100%; background: #c2453d linear-gradient(90deg, #e0a43b, #c2453d) 0 0 / 300px 100% no-repeat; }
   .police { position: absolute; bottom: 8px; right: 100px; font-size: 34px; line-height: 1; z-index: 3; display: none; }
@@ -496,7 +495,7 @@
       <button class="primary" id="openBtn">Open the shop for Day 1</button>
     </section>
 
-    <section class="card" id="ventureCard" style="display:none">
+    <section class="card" id="ventureCard" tabindex="-1" style="display:none;outline:none">
       <h2>Beat the rival</h2>
       <div id="ventures"></div>
     </section>
@@ -601,15 +600,14 @@ const Engine = (function () {
 
   // Act two: a rival shop opens and brings three ways to fight back.
   const RIVAL = { day: 15, earliestDay: 10, starRep: 1.225 };   // 1.225 is where the fourth star lights up
-  // Each flavor wins back 30% of the customers the rival would otherwise take.
+  // Each flavor helps in its own way. Red velvet only works alongside cakes.
   const FLAVORS = {
-    matcha: { icon: "🍵", name: "Matcha",        cost: 20 },
-    peanut: { icon: "🥜", name: "Peanut butter", cost: 30 },
-    velvet: { icon: "❤️", name: "Red velvet",    cost: 40 }
+    matcha: { icon: "🍵", name: "Matcha",        cost: 30, winBack: 0.4,   desc: "Wins back 40% of the customers Crumbs & Co. takes" },
+    peanut: { icon: "🥜", name: "Peanut butter", cost: 40, premium: 0.1,   desc: "Customers happily pay about $0.10 more per cookie" },
+    velvet: { icon: "❤️", name: "Red velvet",    cost: 30, cakeBoost: 0.4, desc: "40% more people want a cake", needsCakes: true }
   };
-  const FLAVOR_WINBACK = 0.3;
   const CAKES = { setup: 120, cost: 4, capacity: 20, minPrice: 4, maxPrice: 15 };
-  const SECRET = { cost: 2, price: 6.5, capacity: 30, cooling: 6, safeHeat: 10 };
+  const SECRET = { cost: 2, price: 6.5, capacity: 30, cooling: 6, safeHeat: 3 };
   const HEAT_STAGES = [
     { min: 70, icon: "🕵️", name: "Inspector asking questions" },
     { min: 45, icon: "🚓", name: "Police car on Main Street" },
@@ -729,9 +727,12 @@ const Engine = (function () {
   const isEvent = (s, type) => !!s.today.event && s.today.event.type === type;
   const rentFor = (s, day) => MODES[s.mode].rent[Math.floor(((day || s.day) - 1) / 7)];
   const recipe = (s) => RECIPES[s.up.recipe];
+  const flavorBonus = (s, id, key) => s.flavors.includes(id) ? FLAVORS[id][key] : 0;
+  // The price customers think is normal for these cookies.
+  const refPrice = (s) => recipe(s).ref + flavorBonus(s, "peanut", "premium");
   const rivalActive = (s) => s.rival > 0;
-  // Share of customers the rival takes. A good reputation and new flavors keep more of them loyal.
-  const rivalShare = (s) => rivalActive(s) ? clamp(0.25 - (s.reputation - 1) * 0.15, 0.15, 0.31) * (1 - s.flavors.length * FLAVOR_WINBACK) : 0;
+  // Share of customers the rival takes. A good reputation and matcha keep more of them loyal.
+  const rivalShare = (s) => rivalActive(s) ? clamp(0.25 - (s.reputation - 1) * 0.15, 0.15, 0.31) * (1 - flavorBonus(s, "matcha", "winBack")) : 0;
 
   function unitCost(s) {
     const k = isEvent(s, "shortage") ? 1.5 : isEvent(s, "deal") ? 0.7 : 1;
@@ -744,7 +745,7 @@ const Engine = (function () {
 
   // How customers feel about a price, given how good the cookies are.
   function priceMood(s, price) {
-    const p = price - (recipe(s).ref - 1);
+    const p = price - (refPrice(s) - 1);
     if (p <= 1.25 + 1e-9) return { key: "bargain", rep: 0.04,  text: "A bargain. Reputation grows quickly." };
     if (p <= 2.00 + 1e-9) return { key: "fair",    rep: 0.015, text: "Fair. Reputation grows slowly." };
     if (p <= 2.50 + 1e-9) return { key: "pricey",  rep: 0,     text: "Pricey. Reputation won't grow." };
@@ -761,11 +762,11 @@ const Engine = (function () {
     return n * (1 - rivalShare(s));
   }
   function expectedDemand(s, price, ad, weatherKey) {
-    const ref = recipe(s).ref;
+    const ref = refPrice(s);
     const priceFactor = price <= ref ? 1 + (1 - price / ref) * 0.6 : Math.exp(-1.1 * (price - ref));
     return footfall(s, ad, weatherKey) * priceFactor;
   }
-  const expectedCakes = (s, price, ad, weatherKey) => footfall(s, ad, weatherKey) * 0.05 * Math.exp(-0.22 * (price - 9));
+  const expectedCakes = (s, price, ad, weatherKey) => footfall(s, ad, weatherKey) * 0.05 * (1 + flavorBonus(s, "velvet", "cakeBoost")) * Math.exp(-0.22 * (price - 9));
   const expectedSecret = (s) => 14 + s.day * 0.4;
 
   const cakeCapacity = (s) => !s.cakes ? 0 : isEvent(s, "breakdown") && s.today.event.choice !== "yes" ? CAKES.capacity / 2 : CAKES.capacity;
@@ -826,8 +827,12 @@ const Engine = (function () {
     if (isEvent(s, "critic")) rep *= 3;
     const newRep = clamp(s.reputation + rep, 0.6, 1.6);
 
+    // Customers who would have gone to the rival without matcha.
+    const share = rivalShare(s), fullShare = share / (1 - flavorBonus(s, "matcha", "winBack"));
+    const wonBack = Math.round(demand * (fullShare - share) / (1 - share));
+
     const entry = {
-      day: s.day, forecast: s.today.forecast, weather, event: ev ? ev.type : null, rival: rivalActive(s),
+      day: s.day, forecast: s.today.forecast, weather, event: ev ? ev.type : null, rival: rivalActive(s), wonBack,
       bake: plan.bake, fromStock: s.stock, price: plan.price, ad: plan.ad, cost, rent, available, demand, sold, unmet,
       wasted: leftover - kept, kept, orderTaken, orderFilled, orderQty, orderPay, ingredients, streetRevenue, revenue,
       expenses, profit, repBefore: s.reputation, repAfter: newRep, mood: priceMood(s, plan.price).key,
@@ -861,7 +866,7 @@ const Engine = (function () {
     return true;
   }
 
-  const canAddFlavor = (s, id) => !s.over && rivalActive(s) && !s.flavors.includes(id) && s.cash - FLAVORS[id].cost >= rentFor(s);
+  const canAddFlavor = (s, id) => !s.over && rivalActive(s) && !s.flavors.includes(id) && (s.cakes || !FLAVORS[id].needsCakes) && s.cash - FLAVORS[id].cost >= rentFor(s);
   function addFlavor(s, id) {
     if (!canAddFlavor(s, id)) return false;
     s.cash = round2(s.cash - FLAVORS[id].cost);
@@ -942,7 +947,7 @@ const Engine = (function () {
       Object.keys(UPGRADES).every(id => Number.isInteger(s.up[id]) && s.up[id] >= 0 && s.up[id] <= UPGRADES[id].levels.length);
   }
 
-  return { RIVAL, FLAVORS, FLAVOR_WINBACK, canAddFlavor, addFlavor, CAKES, SECRET, footfall, expectedCakes, expectedSecret, cakeCapacity, secretCapacity, heatAfter, raidChance, heatStage, rivalShare,
+  return { RIVAL, FLAVORS, canAddFlavor, addFlavor, CAKES, SECRET, footfall, expectedCakes, expectedSecret, cakeCapacity, secretCapacity, heatAfter, raidChance, heatStage, rivalShare,
     extrasCost, canStartCakes, startCakes, setSecret, migrate, START_CASH, TOTAL_DAYS, MIN_PRICE, MAX_PRICE, WEATHER, MODES, UPGRADES, EVENTS, ACHIEVEMENTS, RANKS, RECIPES,
     newGame, playDay, validate, planCost, unitCost, capacity, rentFor, accuracy, expectedDemand, priceMood, recipe, rivalActive,
     chooseEvent, nextUpgrade, canBuy, buy, ranks, rankFor, nextRank, earned, validSave, isEvent, round2, clamp };
@@ -1225,14 +1230,14 @@ const Engine = (function () {
     $("ventureCard").style.display = E.rivalActive(state) ? "block" : "none";
     if (!E.rivalActive(state)) return;
     const off = state.over ? "disabled" : "", stage = E.heatStage(state.heat), S = E.SECRET, C = E.CAKES;
-    const share = Math.round(E.rivalShare(state) * 100);
+    const share = Math.round(E.rivalShare(state) * 100), daysLeft = TOTAL_DAYS - state.day + 1;
     $("ventures").innerHTML = `
       <div class="venture"><strong>🏪 Crumbs &amp; Co. is taking ${share}% of your customers</strong><p style="margin-bottom:0">The better your reputation, the more stay loyal to you.</p></div>
-      <div class="venture"><strong>🌈 New flavors</strong><p>Each one wins back ${percent(E.FLAVOR_WINBACK)} of the customers Crumbs &amp; Co. would take, for the rest of the game.</p>
+      <div class="venture"><strong>🌈 New flavors</strong><p>Pay once and keep the benefit for the rest of the game${state.over ? "" : ` (${daysLeft === 1 ? "today is the last day" : `${daysLeft} days left`})`}.</p>
         <div class="flavors">${Object.keys(E.FLAVORS).map(id => {
-          const f = E.FLAVORS[id];
-          return state.flavors.includes(id) ? `<span class="owned">${f.icon} ${f.name} ✓</span>`
-            : `<button class="secondary" data-flavor="${id}" ${E.canAddFlavor(state, id) ? "" : "disabled"}>${f.icon} Add ${f.name.toLowerCase()} · $${f.cost}</button>`;
+          const f = E.FLAVORS[id], own = state.flavors.includes(id), locked = f.needsCakes && !state.cakes;
+          return `<div class="upgrade"><div class="u-icon">${f.icon}</div><div class="u-text">${f.name}<span>${f.desc.replace("&", "&amp;")}${!own && locked ? ". Start baking cakes first." : ""}</span></div>${own ? `<span class="owned">Owned ✓</span>`
+            : `<button class="secondary" data-flavor="${id}" aria-label="Add ${f.name.toLowerCase()} for $${f.cost}" ${E.canAddFlavor(state, id) ? "" : "disabled"}>$${f.cost}</button>`}</div>`;
         }).join("")}</div></div>
       <div class="venture"><strong>🎂 Cakes</strong><p>${state.cakes ? "Your cake kitchen is up and running. Choose how many to bake in your plan." : `Sell for around $8 and cost ${money(C.cost)} each to make. Unsold cakes are always thrown away.`}</p>
         ${state.cakes ? `<span class="owned">Owned ✓</span>` : `<button class="secondary" id="cakeBtn" ${E.canStartCakes(state) ? "" : "disabled"}>Start baking cakes · $${C.setup}</button>`}</div>
@@ -1245,12 +1250,19 @@ const Engine = (function () {
     if ($("cakeBtn")) $("cakeBtn").onclick = openCakes;
     $("secretBtn").onclick = () => toggleSecret(!state.secretOn);
   }
+  // Buying redraws the card, so put keyboard focus back somewhere useful.
+  function focusFlavor() {
+    const next = $("ventures").querySelector("[data-flavor]:not(:disabled)") || $("ventureCard");
+    next.focus({ preventScroll: true });
+  }
   function buyFlavor(id) {
     if (busy || !E.addFlavor(state, id)) return;
     sfx.buy();
     changedWhilePlanning();
     const fresh = recordProgress(), f = E.FLAVORS[id];
-    if (fresh.badges.length) announce(fresh.badges); else notice(`${f.icon} ${f.name} is on the menu!`);
+    const badges = fresh.badges.map(b => ` ${ACHIEVEMENTS[b].icon} Achievement: ${ACHIEVEMENTS[b].name}`).join("");
+    notice(`${f.icon} ${f.name} is on the menu!${badges}`);
+    focusFlavor();
   }
   function openCakes() {
     if (busy || !E.startCakes(state)) return false;
@@ -1275,7 +1287,7 @@ const Engine = (function () {
       <h3>🏪 A rival has opened!</h3>
       <p class="muted">Crumbs &amp; Co. just opened across the street, and it's taking some of your customers for good. How will you fight back?</p>
       <div class="modes" style="grid-template-columns:1fr">
-        <button class="mode" id="rFlavor" ${canFlavor ? "" : "disabled"}><b>🌈 Add new flavors · from $${cheapest}</b>Cheap and safe. Each flavor wins some customers back.${canFlavor ? "" : "<em>You can't afford this yet, but you can start later.</em>"}</button>
+        <button class="mode" id="rFlavor" ${canFlavor ? "" : "disabled"}><b>🌈 Choose new flavors · from $${cheapest}</b>Cheap and safe. Win customers back, or give them a reason to pay more.${canFlavor ? "" : "<em>You can't afford this yet, but you can start later.</em>"}</button>
         <button class="mode" id="rCake" ${E.canStartCakes(state) ? "" : "disabled"}><b>🎂 Bake cakes · $${E.CAKES.setup}</b>A second product with steady, honest profit.${E.canStartCakes(state) ? "" : "<em>You can't afford this yet, but you can start later.</em>"}</button>
         <button class="mode" id="rSecret"><b>🤫 Sell the secret recipe</b>Big money, but it's illegal. Stop whenever you like. If the police raid you first, you lose everything.</button>
         <button class="mode" id="rStay"><b>🍪 Stick to cookies</b>Win on reputation. You can change your mind at any time.</button>
@@ -1283,8 +1295,7 @@ const Engine = (function () {
     $("rFlavor").onclick = () => {
       hideModal();
       $("ventureCard").scrollIntoView({ block: "start" });
-      const first = $("ventures").querySelector("[data-flavor]:not(:disabled)");
-      if (first) first.focus({ preventScroll: true });
+      focusFlavor();
     };
     $("rCake").onclick = () => { hideModal(); openCakes(); };
     $("rSecret").onclick = () => { hideModal(); toggleSecret(true); };
@@ -1366,7 +1377,7 @@ const Engine = (function () {
     toastEl.classList.remove("show");
     skipBtn.style.display = "none";
     $("rival").style.display = !state.over && E.rivalActive(state) ? "block" : "none";
-    $("window").textContent = state.cakes ? "🍪🎂🍪" : ["🍪🥛🍪", "🍪🍫🍪", "🍪🍮🍪"][state.up.recipe];
+    $("window").textContent = (state.cakes ? "🍪🎂🍪" : ["🍪🥛🍪", "🍪🍫🍪", "🍪🍮🍪"][state.up.recipe]) + state.flavors.map(id => E.FLAVORS[id].icon).join("");
     scene.classList.remove("raid");
     $("police").style.display = state.heat >= 45 ? "block" : "none";
     $("police").textContent = state.heat >= 70 ? "🕵️🚓" : "🚓";
@@ -1572,6 +1583,7 @@ const Engine = (function () {
     const stage = E.heatStage(h.heat || 0), before = E.heatStage(h.heatBefore || 0);
     if (h.heat > h.heatBefore && stage.min >= 20 && stage !== before) bits.push(`${stage.icon} ${stage.name}. It might be time to stop.`);
     if (h.heatBefore > 0 && h.heat === 0) bits.push(`The police have lost interest. You're in the clear.`);
+    if (h.wonBack > 0) bits.push(`🍵 Matcha kept about ${h.wonBack} ${h.wonBack === 1 ? "customer" : "customers"} from going to Crumbs &amp; Co.`);
     if (h.cakes && h.cakes - h.cakesSold > h.cakes * 0.4) bits.push(`${h.cakes - h.cakesSold} cakes were thrown away. Bake fewer, or lower the price.`);
     if (h.weather !== h.forecast) bits.push(`The forecast said ${WEATHER[h.forecast].name.toLowerCase()}, but it turned out ${WEATHER[h.weather].name.toLowerCase()}.`);
     if (h.orderTaken) bits.push(h.orderFilled ? `The bulk order went out on time.` : `You couldn't fill the bulk order, and word got around.`);
@@ -1685,7 +1697,7 @@ const Engine = (function () {
         <li>The forecast can be wrong. Only street festivals are certain.</li>
         <li>Fair prices and full shelves build your reputation, which brings in more customers.</li>
         <li>Rent goes up every week. If you can't pay it in the morning, the shop closes for good.</li>
-        <li>Partway through, a rival shop opens for good. Win customers back with new flavors, earn more with cakes, or risk the illegal secret recipe.</li>
+        <li>Partway through, a rival shop opens for good. Choose new flavors, earn more with cakes, or risk the illegal secret recipe.</li>
         <li>Secret recipe sales raise police heat. Stop any time, but a raid can still happen until the heat fades, and it takes everything.</li>
         <li>Better recipes let you charge more, and bigger ovens let you bake more.</li>
         <li>Your final score is the cash you hold, so late upgrades may not pay for themselves.</li>
