@@ -375,7 +375,19 @@
   .scene.raid { animation: siren .4s steps(2) 5; }
   @keyframes siren { 0% { box-shadow: inset 0 0 0 200px rgba(194,69,61,.45); } 100% { box-shadow: inset 0 0 0 200px rgba(59,125,216,.45); } }
   .rival { position: absolute; bottom: 48px; left: 12px; font-size: 38px; line-height: 1; z-index: 1; display: none; }
-  @media (max-width: 860px) { .header-side { align-items: stretch; } }
+  /* Small screens: upgrades and rival options fold away so the street scene stays close to the plan. */
+  .fold-btn { display: none; }
+  @media (max-width: 860px) {
+    .header-side { align-items: stretch; }
+    .fold > h2 { position: relative; align-items: center; margin: 0; }
+    .fold > h2 small { display: none; }
+    .fold.open > h2 { margin-bottom: 14px; }
+    .fold:not(.open) > div { display: none; }
+    .fold-btn { display: block; background: none; color: var(--brown); padding: 4px 0; font-size: 13px; }
+    .fold-btn::before { content: ""; position: absolute; inset: -12px; }  /* the whole heading is tappable */
+    .fold-btn::after { content: " ▾"; }
+    .fold.open .fold-btn::after { content: " ▴"; }
+  }
   @media (max-width: 480px) { .modes, .badges { grid-template-columns: 1fr; } }
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 </style>
@@ -495,13 +507,13 @@
       <button class="primary" id="openBtn">Open the shop for Day 1</button>
     </section>
 
-    <section class="card" id="ventureCard" tabindex="-1" style="display:none;outline:none">
-      <h2>Beat the rival</h2>
+    <section class="card fold" id="ventureCard" tabindex="-1" style="display:none;outline:none">
+      <h2>Beat the rival <button class="fold-btn" type="button" aria-expanded="false" aria-controls="ventures" aria-label="Rival options">Options</button></h2>
       <div id="ventures"></div>
     </section>
 
-    <section class="card">
-      <h2>Upgrades <small>Yours for the rest of the game</small></h2>
+    <section class="card fold" id="upgradeCard">
+      <h2>Upgrades <small>Yours for the rest of the game</small> <button class="fold-btn" id="upgradeFold" type="button" aria-expanded="false" aria-controls="upgrades">Show</button></h2>
       <div id="upgrades"></div>
     </section>
     </div>
@@ -1294,6 +1306,7 @@ const Engine = (function () {
       </div>`, { dismiss: true });
     $("rFlavor").onclick = () => {
       hideModal();
+      setFold($("ventureCard"), true);
       $("ventureCard").scrollIntoView({ block: "start" });
       focusFlavor();
     };
@@ -1302,7 +1315,19 @@ const Engine = (function () {
     $("rStay").onclick = hideModal;
   }
 
+  // Only small screens fold these cards; on wide screens the CSS always shows them.
+  function setFold(card, open) {
+    card.classList.toggle("open", open);
+    card.querySelector(".fold-btn").setAttribute("aria-expanded", open);
+  }
+  document.querySelectorAll(".fold-btn").forEach(b => {
+    const card = b.closest(".fold");
+    b.addEventListener("click", () => setFold(card, !card.classList.contains("open")));
+  });
+
   function renderUpgrades() {
+    const ids = Object.keys(UPGRADES), ready = ids.filter(id => E.canBuy(state, id)).length;
+    $("upgradeFold").textContent = ready ? `${ready} you can afford` : ids.some(id => E.nextUpgrade(state, id)) ? "Show" : "All owned";
     $("upgrades").innerHTML = Object.keys(UPGRADES).map(id => {
       const u = E.nextUpgrade(state, id), levels = UPGRADES[id].levels, shown = u || levels[levels.length - 1];
       const action = u ? `<button class="secondary" data-buy="${id}" aria-label="Buy ${shown.name} for $${u.cost}" ${E.canBuy(state, id) ? "" : "disabled"}>$${u.cost}</button>` : `<span class="owned">Owned ✓</span>`;
@@ -1445,6 +1470,8 @@ const Engine = (function () {
       if (!animToggle.checked || reduceMotion) { finish(); return; }
 
       skipBtn.style.display = "block";
+      // On small screens the scene sits below the plan, so bring it into view.
+      if (window.matchMedia("(max-width: 860px)").matches) scene.scrollIntoView({ behavior: "smooth", block: "center" });
       toast(surprise ? `Surprise! It's ${WEATHER[h.weather].name.toLowerCase()} ${WEATHER[h.weather].icon}` : `Day ${h.day}: open for business!`, 1300);
 
       // How many walkers to draw: one per customer, scaled down on busy days
