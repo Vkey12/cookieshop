@@ -1,0 +1,1775 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cookie Shop</title>
+<meta name="description" content="Run your own cookie shop for 30 days. Bake smart, price right and grow your cash.">
+<meta name="theme-color" content="#fbf6ee">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🍪%3C/text%3E%3C/svg%3E">
+<style>
+  :root {
+    --bg: #fbf6ee;
+    --card: #ffffff;
+    --ink: #3b2a20;
+    --muted: #8a7566;
+    --line: #eadfce;
+    --brown: #8b5a3c;
+    --brown-dark: #6e4329;
+    --cream: #f5e9d8;
+    --green: #2f8a57;
+    --red: #c2453d;
+    --shadow: 0 1px 2px rgba(59,42,32,.06), 0 6px 20px rgba(59,42,32,.07);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    line-height: 1.45;
+  }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 24px 20px 48px; }
+
+  header {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: 16px; margin-bottom: 20px;
+  }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .logo {
+    width: 48px; height: 48px; border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #e4b07a, #c98a52 70%);
+    position: relative; box-shadow: inset 0 -3px 0 rgba(0,0,0,.12); flex-shrink: 0;
+  }
+  .logo i {
+    position: absolute; width: 7px; height: 7px; border-radius: 50%; background: #5a3420;
+  }
+  h1 { font-size: 22px; margin: 0; letter-spacing: -.01em; }
+  .subtitle { color: var(--muted); font-size: 13px; margin: 2px 0 0; }
+
+  .stats { display: flex; gap: 10px; flex-wrap: wrap; }
+  .stat {
+    background: var(--card); border: 1px solid var(--line); border-radius: 12px;
+    padding: 8px 14px; min-width: 104px; box-shadow: var(--shadow);
+  }
+  .stat .label { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+  .stat .value { font-size: 19px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .stars { color: #e0a43b; letter-spacing: 1px; }
+  .stars .off { color: #e6dccd; }
+
+  .progress { height: 6px; background: var(--cream); border-radius: 99px; overflow: hidden; margin-bottom: 20px; }
+  .progress > div { height: 100%; background: var(--brown); width: 0; transition: width .4s ease; }
+
+  .grid { display: grid; grid-template-columns: 380px minmax(0, 1fr); gap: 20px; align-items: start; }
+  @media (max-width: 860px) { .grid { grid-template-columns: minmax(0, 1fr); } }
+  .grid > * { min-width: 0; }
+
+  .card {
+    background: var(--card); border: 1px solid var(--line); border-radius: 16px;
+    padding: 20px; box-shadow: var(--shadow);
+  }
+  .card + .card { margin-top: 20px; }
+  .card h2 { font-size: 15px; margin: 0 0 14px; display: flex; justify-content: space-between; align-items: baseline; }
+  .card h2 small { font-weight: 500; color: var(--muted); font-size: 12px; }
+
+  .forecast {
+    display: flex; align-items: center; gap: 12px;
+    background: var(--cream); border-radius: 12px; padding: 12px 14px; margin-bottom: 18px;
+  }
+  .forecast .icon { font-size: 30px; line-height: 1; }
+  .forecast .title { font-weight: 600; }
+  .forecast .note { font-size: 13px; color: var(--muted); }
+
+  .field { margin-bottom: 16px; }
+  .field-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+  .field label { font-weight: 600; font-size: 14px; }
+  .field .hint { font-size: 12px; color: var(--muted); }
+  .input-row { display: flex; gap: 10px; align-items: center; }
+  input[type=range] { flex: 1; accent-color: var(--brown); }
+  .num {
+    display: flex; align-items: center; border: 1px solid var(--line); border-radius: 10px;
+    padding: 0 10px; background: #fff; width: 110px;
+  }
+  .num:focus-within { border-color: var(--brown); box-shadow: 0 0 0 3px rgba(139,90,60,.15); }
+  .num span { color: var(--muted); font-size: 14px; }
+  .num input {
+    border: 0; outline: 0; width: 100%; padding: 8px 4px; font: inherit; font-size: 15px;
+    font-variant-numeric: tabular-nums; background: transparent; color: var(--ink);
+  }
+
+  .budget { border-top: 1px dashed var(--line); padding-top: 12px; margin-top: 4px; font-size: 14px; }
+  .row { display: flex; justify-content: space-between; padding: 3px 0; font-variant-numeric: tabular-nums; }
+  .row.total { font-weight: 700; border-top: 1px solid var(--line); margin-top: 6px; padding-top: 8px; }
+  .muted { color: var(--muted); }
+  .pos { color: var(--green); }
+  .neg { color: var(--red); }
+
+  .warn { color: var(--red); font-size: 13px; min-height: 20px; margin: 8px 0 0; }
+
+  button {
+    font: inherit; cursor: pointer; border: 0; border-radius: 12px;
+    padding: 12px 18px; font-weight: 600; font-size: 15px;
+    transition: transform .05s ease, background .15s ease, opacity .15s;
+  }
+  button:active { transform: translateY(1px); }
+  .primary { background: var(--brown); color: #fff; width: 100%; margin-top: 8px; }
+  .primary:hover { background: var(--brown-dark); }
+  .primary:disabled { opacity: .45; cursor: not-allowed; }
+  .ghost { background: transparent; color: var(--muted); padding: 6px 8px; font-size: 13px; font-weight: 500; }
+  .ghost:hover { color: var(--ink); }
+
+  .results { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  @media (max-width: 520px) { .results { grid-template-columns: repeat(2, 1fr); } }
+  .tile { background: var(--bg); border-radius: 12px; padding: 12px; }
+  .tile .label { font-size: 12px; color: var(--muted); }
+  .tile .value { font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; margin-top: 2px; }
+  .tile .sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .empty { color: var(--muted); font-size: 14px; text-align: center; padding: 28px 10px; }
+  .story { font-size: 14px; margin: 14px 0 0; padding: 10px 12px; border-left: 3px solid var(--brown); background: var(--bg); border-radius: 0 8px 8px 0; }
+
+  .chart { width: 100%; height: 160px; display: block; }
+
+  .table-wrap { max-height: 300px; overflow: auto; border: 1px solid var(--line); border-radius: 10px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+  th, td { padding: 7px 10px; text-align: right; white-space: nowrap; }
+  th:first-child, td:first-child { text-align: left; }
+  thead th { position: sticky; top: 0; background: var(--cream); font-weight: 600; font-size: 12px; color: var(--brown-dark); }
+  tbody tr:nth-child(even) { background: #fdfaf5; }
+
+  .overlay {
+    position: fixed; inset: 0; background: rgba(59,42,32,.45);
+    display: none; align-items: center; justify-content: center; padding: 20px; z-index: 10;
+  }
+  .overlay.show { display: flex; }
+  .modal {
+    background: #fff; border-radius: 18px; padding: 28px; max-width: 440px; width: 100%;
+    box-shadow: 0 20px 60px rgba(0,0,0,.25); text-align: center;
+  }
+  .modal h3 { margin: 0 0 6px; font-size: 22px; }
+  .modal .big { font-size: 40px; font-weight: 800; margin: 10px 0; font-variant-numeric: tabular-nums; }
+  .modal .rank { font-weight: 600; color: var(--brown); }
+  .modal .summary { text-align: left; margin: 18px 0; font-size: 14px; }
+  .modal ul { text-align: left; font-size: 14px; padding-left: 18px; color: var(--muted); }
+
+  /* ---------- Street scene ---------- */
+  .scene-card { padding: 12px; }
+  .scene-head { display: flex; justify-content: space-between; align-items: center; padding: 2px 6px 10px; font-size: 13px; }
+  .scene-head label { color: var(--muted); display: flex; align-items: center; gap: 6px; cursor: pointer; user-select: none; }
+  .scene-head input { accent-color: var(--brown); }
+  .scene {
+    position: relative; height: 250px; border-radius: 12px; overflow: hidden;
+    background: linear-gradient(#bfe3f7, #eaf6fd 75%);
+    transition: background .6s ease;
+  }
+  .scene[data-weather="cloudy"]   { background: linear-gradient(#c9d6df, #eef2f5 75%); }
+  .scene[data-weather="rainy"]    { background: linear-gradient(#8fa3b1, #d3dce2 75%); }
+  .scene[data-weather="chilly"]   { background: linear-gradient(#cfe0ee, #f3f8fc 75%); }
+  .scene[data-weather="festival"] { background: linear-gradient(#ffd9a8, #fff3df 75%); }
+
+  .sky-icon { position: absolute; top: 12px; left: 16px; font-size: 34px; }
+  .scene[data-weather="sunny"] .sky-icon { animation: spin 18s linear infinite; }
+  .scene[data-weather="cloudy"] .sky-icon,
+  .scene[data-weather="rainy"] .sky-icon { animation: drift 9s ease-in-out infinite alternate; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @keyframes drift { from { transform: translateX(0); } to { transform: translateX(40px); } }
+
+  .particles { position: absolute; inset: 0; pointer-events: none; z-index: 4; }
+  .drop { position: absolute; top: -20px; width: 2px; height: 14px; background: rgba(255,255,255,.75); border-radius: 2px; animation: fall linear infinite; }
+  .flake { position: absolute; top: -10px; width: 5px; height: 5px; background: #fff; border-radius: 50%; animation: fall linear infinite; opacity: .9; }
+  @keyframes fall { to { transform: translate(-30px, 260px); } }
+
+  .bunting { position: absolute; top: 0; left: 0; right: 0; height: 26px; display: flex; justify-content: space-around; z-index: 3; }
+  .flag { width: 0; height: 0; border-left: 9px solid transparent; border-right: 9px solid transparent; border-top: 16px solid; animation: flutter 1.2s ease-in-out infinite alternate; transform-origin: top; }
+  @keyframes flutter { from { transform: rotate(-6deg); } to { transform: rotate(6deg); } }
+
+  .sidewalk {
+    position: absolute; left: 0; right: 0; bottom: 0; height: 48px;
+    background: repeating-linear-gradient(90deg, #e3d6c4 0 58px, #d8c9b4 58px 60px);
+    border-top: 5px solid #c9b59b;
+  }
+  .shop { position: absolute; bottom: 48px; left: 50%; transform: translateX(-50%); width: 220px; z-index: 1; }
+  .shop-sign {
+    background: var(--brown); color: #fff; font-weight: 700; font-size: 13px; text-align: center;
+    padding: 6px 4px; border-radius: 8px 8px 0 0; letter-spacing: .02em;
+  }
+  .awning { height: 20px; background: repeating-linear-gradient(90deg, #d9775a 0 22px, #fff4e8 22px 44px); box-shadow: 0 3px 0 rgba(0,0,0,.08); }
+  .facade {
+    height: 112px; background: #f3dcc0; border: 2px solid #e2c49f; border-top: 0;
+    display: flex; align-items: flex-end; justify-content: space-between; padding: 0 16px;
+  }
+  .window {
+    width: 96px; height: 62px; margin-bottom: 24px; background: #e3f3fb; border: 4px solid var(--brown);
+    border-radius: 6px; display: flex; align-items: center; justify-content: center; font-size: 20px; letter-spacing: 2px;
+  }
+  .door { width: 50px; height: 86px; background: var(--brown); border-radius: 6px 6px 0 0; position: relative; }
+  .door::after { content: ""; position: absolute; right: 7px; top: 46px; width: 6px; height: 6px; border-radius: 50%; background: #f2c46b; }
+  .door-sign {
+    position: absolute; top: 14px; left: 50%; transform: translateX(-50%); background: #fff; color: var(--red);
+    font-size: 8px; font-weight: 800; padding: 2px 4px; border-radius: 3px; white-space: nowrap; letter-spacing: .04em;
+  }
+  .door-sign.open { color: var(--green); }
+  .stock {
+    position: absolute; bottom: 210px; left: 50%; transform: translateX(-50%); z-index: 3;
+    background: #fff; border: 1px solid var(--line); border-radius: 99px; padding: 3px 10px;
+    font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; box-shadow: var(--shadow); display: none;
+  }
+  .stock.out { color: var(--red); }
+  .hud {
+    position: absolute; top: 10px; right: 10px; z-index: 5; display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end;
+  }
+  .pill { background: rgba(255,255,255,.88); border-radius: 99px; padding: 3px 10px; font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+  .crowd { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+  .cust { position: absolute; left: 0; font-size: 30px; line-height: 1; will-change: transform, opacity; }
+  .cust .bob { display: inline-block; animation: bob .3s ease-in-out infinite alternate; }
+  .cust .bob.still { animation: none; }
+  .cust .body { display: inline-block; transform: scaleX(-1); }
+  .bubble {
+    position: absolute; bottom: 100%; left: 50%; font-size: 18px;
+    transform: translateX(-50%) scale(0); transition: transform .25s cubic-bezier(.3,1.7,.5,1);
+  }
+  .bubble.show { transform: translateX(-50%) scale(1); }
+  @keyframes bob { from { transform: translateY(0) rotate(-4deg); } to { transform: translateY(-4px) rotate(4deg); } }
+
+  .float {
+    position: absolute; z-index: 6; font-size: 12px; font-weight: 800; color: var(--green); pointer-events: none;
+    animation: floatUp 1s ease-out forwards; text-shadow: 0 1px 0 #fff;
+  }
+  @keyframes floatUp { from { transform: translate(-50%, 0); opacity: 1; } to { transform: translate(-50%, -38px); opacity: 0; } }
+
+  .scene-toast {
+    position: absolute; left: 50%; top: 44%; transform: translate(-50%, -50%) scale(.8); z-index: 7;
+    background: rgba(59,42,32,.88); color: #fff; padding: 8px 16px; border-radius: 99px; font-weight: 600; font-size: 14px;
+    opacity: 0; transition: opacity .25s, transform .25s; pointer-events: none; white-space: nowrap;
+  }
+  .scene-toast.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  .skip {
+    position: absolute; bottom: 8px; right: 8px; z-index: 8; display: none;
+    background: rgba(255,255,255,.92); color: var(--ink); font-size: 12px; padding: 6px 12px; border-radius: 99px;
+  }
+  .skip:hover { background: #fff; }
+
+  footer { text-align: center; color: var(--muted); font-size: 12px; margin-top: 28px; }
+
+  /* ---------- Responsive ---------- */
+  html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+  body { overflow-x: hidden; }
+  .wrap {
+    padding-left: max(20px, env(safe-area-inset-left));
+    padding-right: max(20px, env(safe-area-inset-right));
+    padding-bottom: max(48px, env(safe-area-inset-bottom));
+  }
+  .num input { font-size: 16px; }               /* stops iOS zoom-on-focus */
+  input[type=range] { min-height: 28px; min-width: 0; }
+  .primary { min-height: 46px; }
+  .ghost { min-height: 36px; }
+  .table-wrap { -webkit-overflow-scrolling: touch; }
+  .scene-toast { max-width: calc(100% - 24px); white-space: normal; text-align: center; }
+  .overlay { overflow-y: auto; }
+  .modal { max-height: calc(100vh - 40px); max-height: calc(100dvh - 40px); overflow-y: auto; }
+
+  /* Large desktops */
+  @media (min-width: 1400px) {
+    .wrap { max-width: 1240px; }
+    .grid { grid-template-columns: 420px minmax(0, 1fr); }
+  }
+  /* Small laptops / landscape tablets */
+  @media (max-width: 1024px) and (min-width: 861px) {
+    .grid { grid-template-columns: 340px minmax(0, 1fr); }
+  }
+  /* Tablets & phones: header stacks */
+  @media (max-width: 860px) {
+    header { flex-direction: column; align-items: stretch; }
+    .stats { display: grid; grid-template-columns: repeat(3, 1fr); }
+    .stat { min-width: 0; }
+  }
+  /* Phones */
+  @media (max-width: 600px) {
+    .wrap { padding-top: 16px; padding-left: max(14px, env(safe-area-inset-left)); padding-right: max(14px, env(safe-area-inset-right)); }
+    h1 { font-size: 20px; }
+    .stats { gap: 8px; }
+    .stat { padding: 8px 10px; }
+    .stat .value { font-size: 16px; white-space: nowrap; }
+    .stars { letter-spacing: 0; }
+    .card { padding: 16px; border-radius: 14px; }
+    .grid { gap: 14px; }
+    .card + .card { margin-top: 14px; }
+    .scene-card { padding: 10px; }
+    .scene { height: 280px; }
+    .sky-icon { font-size: 26px; top: 10px; left: 12px; }
+    .hud { left: 50px; }
+    .pill { font-size: 11px; padding: 2px 8px; }
+    .modal { padding: 22px 18px; border-radius: 16px; }
+    .modal .big { font-size: 34px; }
+    .overlay { padding: 12px; }
+    .chart { height: 140px; }
+  }
+  /* Small phones */
+  @media (max-width: 380px) {
+    .logo { transform: scale(.85); }
+    .stat .label { font-size: 10px; }
+    .stat .value { font-size: 14px; }
+    .num { width: 92px; }
+    .results { gap: 8px; }
+    .tile { padding: 10px; }
+    .tile .value { font-size: 17px; }
+    .shop { transform: translateX(-50%) scale(.9); transform-origin: bottom center; }
+    .card h2 { flex-wrap: wrap; gap: 4px; }
+  }
+  /* Landscape phones: keep the scene from eating the screen */
+  @media (max-height: 500px) and (orientation: landscape) {
+    .scene { height: 240px; }
+    .modal .big { font-size: 30px; margin: 6px 0; }
+  }
+
+  /* ---------- Upgrades, events, menus ---------- */
+  .header-side { display: flex; flex-direction: column; gap: 8px; align-items: flex-end; }
+  .menu { display: flex; gap: 2px; flex-wrap: wrap; }
+  .forecast .conf { font-size: 12px; font-weight: 600; color: var(--brown); }
+  .event { border: 1px solid #e6c894; background: #fff8e8; border-radius: 12px; padding: 12px 14px; margin-bottom: 18px; font-size: 14px; }
+  .event strong { display: block; }
+  .event .choices { display: flex; gap: 8px; margin-top: 10px; }
+  .event .choices button { flex: 1; padding: 8px 10px; font-size: 13px; min-height: 40px; }
+  .secondary { background: var(--cream); color: var(--brown-dark); }
+  .secondary:hover { background: var(--line); }
+  button:disabled { opacity: .5; cursor: not-allowed; }
+  button:focus-visible, input:focus-visible { outline: 3px solid rgba(139,90,60,.5); outline-offset: 2px; }
+  .mood { font-size: 12px; margin-top: 4px; font-weight: 600; color: var(--muted); }
+  .mood.bargain, .mood.fair { color: var(--green); }
+  .mood.steep, .mood.ripoff { color: var(--red); }
+  .note-line { font-size: 13px; color: var(--muted); margin: 0 0 14px; }
+  .note-line:empty { display: none; }
+  .upgrade { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); }
+  .upgrade:first-child { border-top: 0; padding-top: 0; }
+  .upgrade .u-icon { font-size: 22px; width: 28px; text-align: center; }
+  .upgrade .u-text { flex: 1; min-width: 0; font-size: 14px; font-weight: 600; }
+  .upgrade .u-text span { display: block; font-size: 12px; font-weight: 400; color: var(--muted); }
+  .upgrade button { padding: 8px 12px; font-size: 13px; min-height: 40px; min-width: 64px; }
+  .owned { font-size: 12px; font-weight: 700; color: var(--green); }
+  .modal:focus { outline: none; }
+  .modal.wide { max-width: 560px; }
+  .modes { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 16px 0; }
+  .mode { text-align: left; background: var(--bg); color: var(--ink); border: 1px solid var(--line); font-weight: 400; font-size: 13px; padding: 12px; }
+  .mode:hover { border-color: var(--brown); }
+  .mode b { display: block; font-size: 15px; }
+  .mode em { display: block; font-style: normal; color: var(--brown); font-weight: 600; margin-top: 4px; }
+  .badges { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 14px 0; text-align: left; }
+  .badge { background: var(--bg); border-radius: 10px; padding: 8px 10px; font-size: 13px; font-weight: 600; opacity: .55; }
+  .badge.got { opacity: 1; background: var(--cream); }
+  .badge span { display: block; font-weight: 400; font-size: 12px; color: var(--muted); }
+  .btn-row { display: flex; gap: 10px; margin-top: 12px; }
+  .btn-row button { flex: 1; margin: 0; }
+  .notice { position: fixed; left: 50%; bottom: 20px; transform: translate(-50%, 20px); background: var(--ink); color: #fff; padding: 10px 18px; border-radius: 99px; font-size: 14px; font-weight: 600; opacity: 0; pointer-events: none; transition: opacity .25s, transform .25s; z-index: 20; width: max-content; text-align: center; max-width: calc(100% - 32px); }
+  .notice.show { opacity: 1; transform: translate(-50%, 0); }
+  .extra { background: var(--bg); border-radius: 12px; padding: 12px 14px; margin-bottom: 14px; }
+  .extra .field { margin-bottom: 10px; }
+  .extra .field:last-child { margin-bottom: 0; }
+  .venture { border-top: 1px solid var(--line); padding: 12px 0; font-size: 14px; }
+  .venture:first-child { border-top: 0; padding-top: 0; }
+  .venture:last-child { padding-bottom: 0; }
+  .venture p { margin: 2px 0 10px; font-size: 13px; color: var(--muted); }
+  .venture .flavors { display: grid; gap: 8px; }
+  .venture button { width: 100%; padding: 9px 12px; font-size: 13px; min-height: 40px; }
+  .heat { height: 8px; background: var(--cream); border-radius: 99px; overflow: hidden; margin: 8px 0 4px; }
+  .heat > div { height: 100%; background: #c2453d linear-gradient(90deg, #e0a43b, #c2453d) 0 0 / 300px 100% no-repeat; }
+  .police { position: absolute; bottom: 8px; right: 100px; font-size: 34px; line-height: 1; z-index: 3; display: none; }
+  .scene.raid { animation: siren .4s steps(2) 5; }
+  @keyframes siren { 0% { box-shadow: inset 0 0 0 200px rgba(194,69,61,.45); } 100% { box-shadow: inset 0 0 0 200px rgba(59,125,216,.45); } }
+  .rival { position: absolute; bottom: 48px; left: 12px; font-size: 38px; line-height: 1; z-index: 1; display: none; }
+  @media (max-width: 860px) { .header-side { align-items: stretch; } }
+  @media (max-width: 480px) { .modes, .badges { grid-template-columns: 1fr; } }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<div class="wrap" id="page">
+
+  <header>
+    <div class="brand">
+      <div class="logo" aria-hidden="true">
+        <i style="top:12px;left:14px"></i><i style="top:24px;left:28px"></i>
+        <i style="top:30px;left:12px"></i><i style="top:14px;left:30px"></i>
+      </div>
+      <div>
+        <h1>Cookie Shop</h1>
+        <p class="subtitle" id="subtitle"></p>
+      </div>
+    </div>
+    <div class="header-side">
+    <div class="menu">
+      <button class="ghost" id="helpBtn">❔ How to play</button>
+      <button class="ghost" id="badgeBtn">🏅 Achievements</button>
+      <button class="ghost" id="soundBtn">🔊 Sound</button>
+      <button class="ghost" id="newBtn">↻ New game</button>
+    </div>
+    <div class="stats">
+      <div class="stat"><div class="label">Day</div><div class="value" id="sDay">1 / 30</div></div>
+      <div class="stat"><div class="label">Cash</div><div class="value" id="sCash">$100.00</div></div>
+      <div class="stat"><div class="label">Reputation</div><div class="value stars" id="sRep"></div></div>
+    </div>
+    </div>
+  </header>
+
+  <div class="progress"><div id="progress"></div></div>
+
+  <div class="grid">
+    <!-- Plan -->
+    <div>
+    <section class="card" id="planCard">
+      <h2><span>Plan for Day <span id="planDay">1</span></span> <small id="rentLabel"></small></h2>
+
+      <div class="forecast">
+        <div class="icon" id="wIcon">☀️</div>
+        <div>
+          <div class="title" id="wTitle">Sunny</div>
+          <div class="note" id="wNote"></div>
+          <div class="conf" id="wConf"></div>
+        </div>
+      </div>
+
+      <div class="event" id="event" style="display:none"></div>
+
+      <div class="field">
+        <div class="field-head">
+          <label for="bakeNum">Cookies to bake</label>
+          <span class="hint">$<span id="costEach"></span> each · oven fits <span id="ovenCap"></span></span>
+        </div>
+        <div class="input-row">
+          <input type="range" id="bakeRange" min="0" max="200" step="1" aria-label="Cookies to bake">
+          <div class="num"><input type="number" id="bakeNum" min="0" step="1" inputmode="numeric"></div>
+        </div>
+      </div>
+
+      <div class="field">
+        <div class="field-head">
+          <label for="priceNum">Price per cookie</label>
+          <span class="hint">Lower price, more buyers</span>
+        </div>
+        <div class="input-row">
+          <input type="range" id="priceRange" min="0.25" max="6" step="0.05" aria-label="Price per cookie">
+          <div class="num"><span>$</span><input type="number" id="priceNum" min="0.25" max="6" step="0.05" inputmode="decimal"></div>
+        </div>
+        <div class="mood" id="mood"></div>
+      </div>
+
+      <div class="field">
+        <div class="field-head">
+          <label for="adNum">Advertising</label>
+          <span class="hint">Brings in more customers</span>
+        </div>
+        <div class="input-row">
+          <input type="range" id="adRange" min="0" max="100" step="1" aria-label="Advertising">
+          <div class="num"><span>$</span><input type="number" id="adNum" min="0" step="1" inputmode="numeric"></div>
+        </div>
+      </div>
+
+      <div class="extra" id="cakeBox" style="display:none">
+        <div class="field">
+          <div class="field-head"><label for="cakeNum">🎂 Cakes to bake</label><span class="hint">$4.00 each</span></div>
+          <div class="input-row"><input type="range" id="cakeRange" min="0" max="20" step="1" aria-label="Cakes to bake"><div class="num"><input type="number" id="cakeNum" min="0" max="20" step="1" inputmode="numeric"></div></div>
+        </div>
+        <div class="field">
+          <div class="field-head"><label for="cakePriceNum">Price per cake</label></div>
+          <div class="input-row"><input type="range" id="cakePriceRange" min="4" max="15" step="0.25" aria-label="Price per cake"><div class="num"><span>$</span><input type="number" id="cakePriceNum" min="4" max="15" step="0.25" inputmode="decimal"></div></div>
+        </div>
+      </div>
+      <div class="extra" id="secretBox" style="display:none">
+        <div class="field">
+          <div class="field-head"><label for="secretNum">🤫 Secret recipe</label><span class="hint">Cost $2.00, sell for $6.50</span></div>
+          <div class="input-row"><input type="range" id="secretRange" min="0" max="30" step="1" aria-label="Secret recipe cookies to make"><div class="num"><input type="number" id="secretNum" min="0" max="30" step="1" inputmode="numeric"></div></div>
+        </div>
+      </div>
+      <div class="mood" id="raidRisk" style="display:none;margin:-4px 0 14px"></div>
+
+      <p class="note-line" id="planNotes"></p>
+
+      <div class="budget">
+        <div class="row"><span class="muted">Ingredients</span><span id="bIng">$0.00</span></div>
+        <div class="row" id="extraRow" style="display:none"><span class="muted">Cakes and extras</span><span id="bExtra">$0.00</span></div>
+        <div class="row"><span class="muted">Advertising</span><span id="bAd">$0.00</span></div>
+        <div class="row"><span class="muted">Rent</span><span id="bRent">$0.00</span></div>
+        <div class="row total"><span>Today's costs</span><span id="bTotal">$0.00</span></div>
+        <div class="row"><span class="muted">Cash left before sales</span><span id="bLeft">$0.00</span></div>
+      </div>
+
+      <p class="warn" id="warn" role="status"></p>
+      <button class="primary" id="openBtn">Open the shop for Day 1</button>
+    </section>
+
+    <section class="card" id="ventureCard" style="display:none">
+      <h2>Beat the rival</h2>
+      <div id="ventures"></div>
+    </section>
+
+    <section class="card">
+      <h2>Upgrades <small>Yours for the rest of the game</small></h2>
+      <div id="upgrades"></div>
+    </section>
+    </div>
+
+    <!-- Results -->
+    <div>
+      <section class="card scene-card">
+        <div class="scene-head">
+          <strong>Main Street</strong>
+          <label><input type="checkbox" id="animToggle" checked> Animate each day</label>
+        </div>
+        <div class="scene" id="scene" data-weather="sunny">
+          <div class="sky-icon" id="skyIcon">☀️</div>
+          <div class="bunting" id="bunting"></div>
+          <div class="hud" id="hud"></div>
+          <div class="shop">
+            <div class="shop-sign">The Cookie Shop</div>
+            <div class="awning"></div>
+            <div class="facade">
+              <div class="window" id="window">🍪🥛🍪</div>
+              <div class="door" id="door"><div class="door-sign" id="doorSign">CLOSED</div></div>
+            </div>
+          </div>
+          <div class="rival" id="rival">🏪</div>
+          <div class="police" id="police">🚓</div>
+          <div class="stock" id="stock"></div>
+          <div class="sidewalk"></div>
+          <div class="crowd" id="crowd"></div>
+          <div class="particles" id="particles"></div>
+          <div class="scene-toast" id="sceneToast"></div>
+          <button class="skip" id="skipBtn">Skip ⏭</button>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>End of day report <small id="reportDay"></small></h2>
+        <div id="reportBody"><div class="empty">Set up your first day and open the shop. Your results will appear here.</div></div>
+      </section>
+
+      <section class="card">
+        <h2>Cash over time <small>Starting cash: $100</small></h2>
+        <svg class="chart" id="chart" viewBox="0 0 600 160" role="img" aria-label="Cash over time"></svg>
+      </section>
+
+      <section class="card">
+        <h2>Daily history</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Day</th><th>Weather</th><th>Baked</th><th>Price</th><th>Ads</th><th>Sold</th><th>Revenue</th><th>Expenses</th><th>Profit</th><th>Cash</th></tr>
+            </thead>
+            <tbody id="history"><tr><td colspan="10" class="muted" style="text-align:left;padding:16px"><span style="position:sticky;left:16px">No days played yet.</span></td></tr></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <footer>Your game saves automatically in this browser.</footer>
+</div>
+
+<div class="overlay" id="overlay">
+  <div class="modal" id="modal" role="dialog" aria-modal="true" aria-label="Cookie Shop" tabindex="-1"></div>
+</div>
+<div class="notice" id="notice" role="status"></div>
+
+<script>
+// Game rules only: no DOM access, and every random roll comes from the game's seed,
+// so refreshing the page can't re-roll a day and a daily challenge is the same for everyone.
+const Engine = (function () {
+  "use strict";
+  const START_CASH = 100, TOTAL_DAYS = 30, SAVE_VERSION = 2;
+  const MIN_PRICE = 0.25, MAX_PRICE = 6;
+
+  const WEATHER = {
+    sunny:    { key: "sunny",    name: "Sunny",            icon: "☀️", mult: 1.15, weight: 30, note: "People will be out strolling." },
+    cloudy:   { key: "cloudy",   name: "Cloudy",           icon: "⛅", mult: 1.00, weight: 30, note: "An ordinary day on the high street." },
+    chilly:   { key: "chilly",   name: "Chilly",           icon: "🧣", mult: 1.10, weight: 15, note: "Cold weather makes warm cookies tempting." },
+    rainy:    { key: "rainy",    name: "Rainy",            icon: "🌧️", mult: 0.60, weight: 20, note: "Fewer people out. Bake carefully." },
+    festival: { key: "festival", name: "Street festival!", icon: "🎉", mult: 1.70, weight: 5,  note: "Big crowds, guaranteed." }
+  };
+
+  const MODES = {
+    easy:   { name: "Relaxed", icon: "🧁", crowd: 1.12, goal: 1.5, rent: [8, 12, 17, 23, 23],  desc: "Bigger crowds and gentle rent. Good for a first game." },
+    normal: { name: "Classic", icon: "🍪", crowd: 1.00, goal: 1, rent: [8, 16, 28, 42, 42],  desc: "Rent climbs every week. Upgrade to keep up." },
+    hard:   { name: "Tough cookie", icon: "🔥", crowd: 0.92, goal: 0.7, rent: [10, 20, 34, 50, 50], desc: "Smaller crowds and a ruthless landlord." },
+    daily:  { name: "Daily challenge", icon: "📅", crowd: 1.00, goal: 1, rent: [8, 16, 28, 42, 42], desc: "Classic rules. Everyone gets the same weather and events today." }
+  };
+
+  const OVENS = [55, 110, 220];
+  const RECIPES = [
+    { name: "Butter cookies",        ref: 1.0, extra: 0 },
+    { name: "Double chocolate",      ref: 1.4, extra: 0.06 },
+    { name: "Signature salted caramel", ref: 1.9, extra: 0.14 }
+  ];
+
+  // Act two: a rival shop opens and brings three ways to fight back.
+  const RIVAL = { day: 15, earliestDay: 10, starRep: 1.225 };   // 1.225 is where the fourth star lights up
+  // Each flavor wins back 30% of the customers the rival would otherwise take.
+  const FLAVORS = {
+    matcha: { icon: "🍵", name: "Matcha",        cost: 20 },
+    peanut: { icon: "🥜", name: "Peanut butter", cost: 30 },
+    velvet: { icon: "❤️", name: "Red velvet",    cost: 40 }
+  };
+  const FLAVOR_WINBACK = 0.3;
+  const CAKES = { setup: 120, cost: 4, capacity: 20, minPrice: 4, maxPrice: 15 };
+  const SECRET = { cost: 2, price: 6.5, capacity: 30, cooling: 6, safeHeat: 10 };
+  const HEAT_STAGES = [
+    { min: 70, icon: "🕵️", name: "Inspector asking questions" },
+    { min: 45, icon: "🚓", name: "Police car on Main Street" },
+    { min: 20, icon: "👀", name: "Neighbours are gossiping" },
+    { min: 0.01, icon: "🤫", name: "Nobody suspects a thing" },
+    { min: 0, icon: "😇", name: "All clear" }
+  ];
+
+  // Each entry in "levels" is one purchase.
+  const UPGRADES = {
+    oven:    { icon: "🔥", levels: [{ name: "Double oven", cost: 90, desc: "Bake up to 110 a day" }, { name: "Industrial oven", cost: 110, desc: "Bake up to 220 a day" }] },
+    recipe:  { icon: "🍫", levels: [{ name: "Double chocolate recipe", cost: 130, desc: "Customers happily pay about $0.40 more" }, { name: "Signature recipe", cost: 320, desc: "Customers happily pay about $0.50 more again" }] },
+    ledger:  { icon: "📒", levels: [{ name: "Sales ledger", cost: 20, desc: "Estimates how many customers your plan will attract" }] },
+    radio:   { icon: "📻", levels: [{ name: "Weather radio", cost: 25, desc: "Forecasts are right 95% of the time, up from 70%" }] },
+    tin:     { icon: "🫙", levels: [{ name: "Airtight tins", cost: 40, desc: "Half of your leftovers stay fresh for tomorrow" }] },
+    awning:  { icon: "⛱️", levels: [{ name: "Big awning", cost: 40, desc: "Rain barely hurts trade" }] },
+    loyalty: { icon: "💳", levels: [{ name: "Loyalty cards", cost: 35, desc: "Reputation grows twice as fast" }] }
+  };
+
+  const EVENTS = {
+    shortage:  { weight: 3, icon: "🧈", title: "Butter shortage", text: "Ingredients cost 50% more today." },
+    deal:      { weight: 3, icon: "🚚", title: "Supplier deal", text: "Ingredients are 30% cheaper today." },
+    order:     { weight: 5, icon: "📦", title: "Bulk order" },
+    critic:    { weight: 2, icon: "🧐", title: "A food critic is in town", text: "Reputation changes count triple today, good or bad." },
+    breakdown: { weight: 2, icon: "🔧", title: "The oven is playing up" },
+    performer: { weight: 2, icon: "🎻", title: "Street performer outside", text: "Expect about 25% more customers today." },
+    rival:     { weight: 0, icon: "🏪", title: "Rival stall" }  // only appears in games saved before the rival shop existed
+  };
+
+  const ACHIEVEMENTS = {
+    firstProfit: { icon: "🌱", name: "In the black",      desc: "Make a profit in a day" },
+    perfect:     { icon: "🎯", name: "Perfect batch",     desc: "Sell every cookie with nobody left waiting" },
+    hundred:     { icon: "💯", name: "Triple digits",     desc: "Sell 100 cookies in one day" },
+    bigDay:      { icon: "💰", name: "Big day",           desc: "Earn $150 profit in one day" },
+    rain:        { icon: "☔", name: "Singing in the rain", desc: "Make $20 profit on a rainy day" },
+    critic:      { icon: "📰", name: "Rave review",       desc: "Gain reputation while the critic is in town" },
+    orders:      { icon: "📦", name: "Special delivery",  desc: "Fulfil 3 bulk orders in one game" },
+    fiveStars:   { icon: "⭐", name: "Five stars",        desc: "Reach the top reputation" },
+    allUp:       { icon: "🛠️", name: "Fully equipped",    desc: "Own every upgrade in one game" },
+    finish:      { icon: "🏁", name: "Open all month",    desc: "Finish all 30 days" },
+    noAds:       { icon: "🤫", name: "Word of mouth",     desc: "Finish 30 days without advertising" },
+    cakes:       { icon: "🎂", name: "Cake boss",         desc: "Sell 60 cakes in one game" },
+    flavors:     { icon: "🌈", name: "Full menu",         desc: "Add every new flavor in one game" },
+    clean:       { icon: "😇", name: "Clean hands",       desc: "Finish in profit without the secret recipe" },
+    escaped:     { icon: "🏃", name: "Got out in time",   desc: "Sell 50 secret cookies, then finish with no police heat" },
+    busted:      { icon: "🚨", name: "Busted",            desc: "Get raided by the police" },
+    hard:        { icon: "🔥", name: "Tough cookie",      desc: "Finish 30 days on Tough cookie" },
+    tycoon:      { icon: "🏆", name: "Cookie Tycoon",     desc: "Earn the top rank" }
+  };
+
+  const RANKS = [
+    [1200, "🏆 Cookie Tycoon"], [900, "⭐ Master Baker"], [600, "👩‍🍳 Neighborhood Favorite"],
+    [300, "🧁 Promising Baker"], [100, "🥄 Breaking Even"], [-Infinity, "🫠 Crumbled a little"]
+  ];
+
+  const round2 = (n) => Math.round((n + Number.EPSILON) * 100) / 100;
+  const clamp = (n, a, b) => Math.min(b, Math.max(a, n));
+
+  function hash(str) {
+    let h = 2166136261;
+    for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+    return h >>> 0;
+  }
+  function rngFor(seed, day, purpose) {
+    let a = hash(seed + "|" + day + "|" + purpose);
+    return function () {
+      a = (a + 0x6D2B79F5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function pick(rng, table, keys) {
+    let r = rng() * keys.reduce((s, k) => s + table[k].weight, 0);
+    for (const k of keys) if ((r -= table[k].weight) < 0) return k;
+    return keys[keys.length - 1];
+  }
+
+  function newGame(mode, seed) {
+    const s = {
+      v: SAVE_VERSION, mode, seed: String(seed), day: 1, cash: START_CASH, reputation: 1, stock: 0,
+      up: { oven: 0, recipe: 0, ledger: 0, radio: 0, tin: 0, awning: 0, loyalty: 0 },
+      rival: 0, rivalSeen: false, flavors: [], cakes: false, secretOn: false, heat: 0, lastEvent: null, ordersDone: 0, history: [], last: { bake: 35, price: 1.5, ad: 5, cakes: 0, cakePrice: 8, secret: 0 }, over: null
+    };
+    s.today = rollDay(s);
+    return s;
+  }
+
+  function rollDay(s) {
+    if (!s.rival && (s.day >= RIVAL.day || (s.day >= RIVAL.earliestDay && s.reputation >= RIVAL.starRep))) s.rival = s.day;
+    const rng = rngFor(s.seed, s.day, "morning");
+    const forecast = pick(rng, WEATHER, Object.keys(WEATHER));
+    // Draw everything up front so upgrades and choices never shift later rolls.
+    const missRoll = rng(), missPick = rng(), costRoll = rng(), eventRoll = rng(), eventRng = [rng(), rng(), rng()];
+    const others = Object.keys(WEATHER).filter(k => k !== forecast && k !== "festival");
+    const alt = pick(() => missPick, WEATHER, others);
+    const today = { forecast, alt, missRoll, baseCost: round2(0.40 + costRoll * 0.20), event: null };
+
+    if (s.day >= 3 && eventRoll < 0.42) {
+      const keys = Object.keys(EVENTS).filter(k => k !== s.lastEvent && EVENTS[k].weight > 0);
+      const type = pick(() => eventRng[0], EVENTS, keys);
+      const e = { type };
+      if (type === "order") {
+        e.qty = Math.round((14 + s.day * 0.9) * (0.8 + eventRng[1] * 0.5));
+        e.pay = round2(e.qty * (1.15 + eventRng[2] * 0.5) * RECIPES[s.up.recipe].ref);
+        e.choice = null;
+      }
+      if (type === "breakdown") { e.repair = 15 + s.day; e.choice = null; }
+      today.event = e;
+      s.lastEvent = type;
+    } else s.lastEvent = null;
+    return today;
+  }
+
+  const accuracy = (s) => s.today.forecast === "festival" ? 1 : s.up.radio ? 0.95 : 0.70;
+  const actualWeather = (s) => s.today.missRoll < accuracy(s) ? s.today.forecast : s.today.alt;
+  const isEvent = (s, type) => !!s.today.event && s.today.event.type === type;
+  const rentFor = (s, day) => MODES[s.mode].rent[Math.floor(((day || s.day) - 1) / 7)];
+  const recipe = (s) => RECIPES[s.up.recipe];
+  const rivalActive = (s) => s.rival > 0;
+  // Share of customers the rival takes. A good reputation and new flavors keep more of them loyal.
+  const rivalShare = (s) => rivalActive(s) ? clamp(0.25 - (s.reputation - 1) * 0.15, 0.15, 0.31) * (1 - s.flavors.length * FLAVOR_WINBACK) : 0;
+
+  function unitCost(s) {
+    const k = isEvent(s, "shortage") ? 1.5 : isEvent(s, "deal") ? 0.7 : 1;
+    return round2((s.today.baseCost + recipe(s).extra) * k);
+  }
+  function capacity(s) {
+    const c = OVENS[s.up.oven];
+    return isEvent(s, "breakdown") && s.today.event.choice !== "yes" ? Math.floor(c / 2) : c;
+  }
+
+  // How customers feel about a price, given how good the cookies are.
+  function priceMood(s, price) {
+    const p = price - (recipe(s).ref - 1);
+    if (p <= 1.25 + 1e-9) return { key: "bargain", rep: 0.04,  text: "A bargain. Reputation grows quickly." };
+    if (p <= 2.00 + 1e-9) return { key: "fair",    rep: 0.015, text: "Fair. Reputation grows slowly." };
+    if (p <= 2.50 + 1e-9) return { key: "pricey",  rep: 0,     text: "Pricey. Reputation won't grow." };
+    if (p <= 3.00 + 1e-9) return { key: "steep",   rep: -0.03, text: "Too expensive. Reputation will slip." };
+    return { key: "ripoff", rep: -0.06, text: "A rip-off. Reputation will suffer." };
+  }
+
+  // Everyone who comes past the shop, before they look at prices.
+  function footfall(s, ad, weatherKey) {
+    let w = WEATHER[weatherKey].mult;
+    if (weatherKey === "rainy" && s.up.awning) w = 0.95;
+    let n = (30 + s.day * 1.3 + 8 * Math.sqrt(ad)) * w * s.reputation * MODES[s.mode].crowd;
+    if (isEvent(s, "performer")) n *= 1.25;
+    return n * (1 - rivalShare(s));
+  }
+  function expectedDemand(s, price, ad, weatherKey) {
+    const ref = recipe(s).ref;
+    const priceFactor = price <= ref ? 1 + (1 - price / ref) * 0.6 : Math.exp(-1.1 * (price - ref));
+    return footfall(s, ad, weatherKey) * priceFactor;
+  }
+  const expectedCakes = (s, price, ad, weatherKey) => footfall(s, ad, weatherKey) * 0.05 * Math.exp(-0.22 * (price - 9));
+  const expectedSecret = (s) => 14 + s.day * 0.4;
+
+  const cakeCapacity = (s) => !s.cakes ? 0 : isEvent(s, "breakdown") && s.today.event.choice !== "yes" ? CAKES.capacity / 2 : CAKES.capacity;
+  const secretCapacity = (s) => s.secretOn ? SECRET.capacity : 0;
+  // Selling raises police heat; a day without selling lets it cool.
+  const heatAfter = (s, qty) => clamp(qty > 0 ? s.heat + 3 + qty * 0.8 : s.heat - SECRET.cooling, 0, 100);
+  // Chance of a raid today. It lingers after you stop, until the heat has faded.
+  const raidChance = (s, qty) => Math.max(0, heatAfter(s, qty) - SECRET.safeHeat) / 90 * 0.28;
+  const heatStage = (heat) => HEAT_STAGES.find(h => heat >= h.min);
+
+  const extrasCost = (plan) => round2((plan.cakes || 0) * CAKES.cost + (plan.secret || 0) * SECRET.cost);
+  function planCost(s, plan) { return round2(round2(plan.bake * unitCost(s)) + extrasCost(plan) + plan.ad + rentFor(s)); }
+
+  function validate(s, plan) {
+    if (s.today.event && s.today.event.choice === null) return "Decide what to do about today's event first.";
+    if (!(plan.price >= MIN_PRICE)) return "Price must be at least $0.25.";
+    if (plan.price > MAX_PRICE) return "Nobody will pay more than $6 for a cookie.";
+    if (plan.bake > capacity(s)) return `Your oven can only bake ${capacity(s)} cookies today.`;
+    if ((plan.cakes || 0) > cakeCapacity(s)) return s.cakes ? `You can only bake ${cakeCapacity(s)} cakes today.` : "You can't bake cakes yet.";
+    if (plan.cakes > 0 && !(plan.cakePrice >= CAKES.minPrice && plan.cakePrice <= CAKES.maxPrice)) return `Cakes must cost between $${CAKES.minPrice} and $${CAKES.maxPrice}.`;
+    if ((plan.secret || 0) > secretCapacity(s)) return s.secretOn ? `You can only make ${SECRET.capacity} secret cookies a day.` : "You aren't making secret cookies.";
+    const cost = planCost(s, plan);
+    if (cost > s.cash + 1e-9) return `You can't afford that. Today costs $${cost.toFixed(2)} and you have $${s.cash.toFixed(2)}.`;
+    return "";
+  }
+
+  // Runs the day and moves the state on to the next morning. Returns the day's record.
+  function playDay(s, plan) {
+    const err = validate(s, plan);
+    if (err) throw new Error(err);
+    const weather = actualWeather(s), cost = unitCost(s), rent = rentFor(s), ev = s.today.event;
+    const noise = 0.85 + rngFor(s.seed, s.day, "customers")() * 0.30;
+    const demand = Math.max(0, Math.round(expectedDemand(s, plan.price, plan.ad, weather) * noise));
+
+    let available = s.stock + plan.bake, orderPay = 0, orderFilled = false, orderQty = 0;
+    const orderTaken = !!ev && ev.type === "order" && ev.choice === "yes";
+    if (orderTaken && available >= ev.qty) { orderFilled = true; orderQty = ev.qty; orderPay = ev.pay; available -= ev.qty; }
+
+    const sold = Math.min(demand, available), unmet = demand - sold, leftover = available - sold;
+    const kept = s.up.tin ? Math.floor(leftover / 2) : 0;
+
+    const cakes = plan.cakes || 0, cakePrice = plan.cakePrice || 0, secret = plan.secret || 0;
+    const roll = (purpose) => rngFor(s.seed, s.day, purpose)();
+    const cakesSold = cakes ? Math.min(cakes, Math.round(expectedCakes(s, cakePrice, plan.ad, weather) * (0.75 + roll("cakes") * 0.5))) : 0;
+    const secretSold = secret ? Math.min(secret, Math.round(expectedSecret(s) * (0.8 + roll("secret") * 0.4))) : 0;
+    const cakeRevenue = round2(cakesSold * cakePrice), secretRevenue = round2(secretSold * SECRET.price);
+    const heat = heatAfter(s, secret), raided = roll("raid") < raidChance(s, secret);
+
+    const ingredients = round2(round2(plan.bake * cost) + extrasCost(plan));
+    const streetRevenue = round2(sold * plan.price), revenue = round2(streetRevenue + orderPay + cakeRevenue + secretRevenue);
+    const expenses = round2(ingredients + plan.ad + rent), profit = round2(revenue - expenses);
+
+    let rep = demand > 0 ? priceMood(s, plan.price).rep : Math.min(0, priceMood(s, plan.price).rep);
+    if (demand > 0 && unmet / demand > 0.3) rep -= 0.04;
+    else if (demand > 0 && unmet === 0) rep += 0.01;
+    if (orderTaken) rep += orderFilled ? 0.02 : -0.08;
+    if (rep > 0 && s.up.loyalty) rep *= 2;
+    if (isEvent(s, "critic")) rep *= 3;
+    const newRep = clamp(s.reputation + rep, 0.6, 1.6);
+
+    const entry = {
+      day: s.day, forecast: s.today.forecast, weather, event: ev ? ev.type : null, rival: rivalActive(s),
+      bake: plan.bake, fromStock: s.stock, price: plan.price, ad: plan.ad, cost, rent, available, demand, sold, unmet,
+      wasted: leftover - kept, kept, orderTaken, orderFilled, orderQty, orderPay, ingredients, streetRevenue, revenue,
+      expenses, profit, repBefore: s.reputation, repAfter: newRep, mood: priceMood(s, plan.price).key,
+      cakes, cakePrice, cakesSold, cakeRevenue, secret, secretSold, secretRevenue, heatBefore: s.heat, heat, raided,
+      seized: raided ? round2(s.cash + profit) : 0, cash: raided ? 0 : round2(s.cash + profit)
+    };
+    s.heat = heat;
+    s.cash = entry.cash; s.reputation = newRep; s.stock = kept;
+    if (orderFilled) s.ordersDone++;
+    s.last = { bake: plan.bake, price: plan.price, ad: plan.ad, cakes, cakePrice: cakePrice || s.last.cakePrice, secret };
+    s.history.push(entry);
+
+    if (raided) s.over = "raided";
+    else if (s.day >= TOTAL_DAYS) s.over = "complete";
+    else {
+      s.day++;
+      if (s.cash < rentFor(s)) s.over = "bankrupt";
+      s.today = rollDay(s);
+    }
+    return entry;
+  }
+
+  function chooseEvent(s, yes) {
+    const e = s.today.event;
+    if (s.over || !e || e.choice !== null) return false;
+    if (e.type === "breakdown" && yes) {
+      if (s.cash - e.repair < rentFor(s)) return false;
+      s.cash = round2(s.cash - e.repair);
+    }
+    e.choice = yes ? "yes" : "no";
+    return true;
+  }
+
+  const canAddFlavor = (s, id) => !s.over && rivalActive(s) && !s.flavors.includes(id) && s.cash - FLAVORS[id].cost >= rentFor(s);
+  function addFlavor(s, id) {
+    if (!canAddFlavor(s, id)) return false;
+    s.cash = round2(s.cash - FLAVORS[id].cost);
+    s.flavors.push(id);
+    return true;
+  }
+  const canStartCakes = (s) => !s.over && rivalActive(s) && !s.cakes && s.cash - CAKES.setup >= rentFor(s);
+  function startCakes(s) {
+    if (!canStartCakes(s)) return false;
+    s.cash = round2(s.cash - CAKES.setup);
+    s.cakes = true;
+    return true;
+  }
+  function setSecret(s, on) {
+    if (s.over || !rivalActive(s)) return false;
+    s.secretOn = !!on;
+    return true;
+  }
+
+  function nextUpgrade(s, id) { return UPGRADES[id].levels[s.up[id]] || null; }
+  // Always leaves enough to pay today's rent, so an upgrade alone can't end the game.
+  function canBuy(s, id) { const u = nextUpgrade(s, id); return !s.over && !!u && s.cash - u.cost >= rentFor(s); }
+  function buy(s, id) {
+    if (!canBuy(s, id)) return false;
+    s.cash = round2(s.cash - nextUpgrade(s, id).cost);
+    s.up[id]++;
+    return true;
+  }
+
+  // Rank targets above "Breaking Even" scale with the difficulty.
+  const ranks = (mode) => RANKS.map(([c, name]) => [c > START_CASH ? Math.round(c * MODES[mode].goal) : c, name]);
+  const rankFor = (cash, mode) => ranks(mode).find(r => cash >= r[0])[1];
+  const nextRank = (cash, mode) => { const up = ranks(mode).filter(r => r[0] > cash); return up.length ? up[up.length - 1] : null; };
+
+  function earned(s) {
+    const H = s.history, out = [], done = s.over === "complete";
+    const add = (id, ok) => { if (ok) out.push(id); };
+    add("firstProfit", H.some(h => h.profit > 0));
+    add("perfect", H.some(h => h.sold > 0 && h.unmet === 0 && h.sold === h.available));
+    add("hundred", H.some(h => h.sold + h.orderQty >= 100));
+    add("bigDay", H.some(h => h.profit >= 150));
+    add("rain", H.some(h => h.weather === "rainy" && h.profit >= 20));
+    add("critic", H.some(h => h.event === "critic" && h.repAfter > h.repBefore));
+    add("orders", s.ordersDone >= 3);
+    add("fiveStars", s.reputation >= 1.6 - 1e-9);
+    add("allUp", Object.keys(UPGRADES).every(id => !nextUpgrade(s, id)));
+    add("finish", done);
+    add("noAds", done && H.every(h => h.ad === 0));
+    const sum = (key) => H.reduce((n, h) => n + (h[key] || 0), 0);
+    add("cakes", sum("cakesSold") >= 60);
+    add("flavors", s.flavors.length === Object.keys(FLAVORS).length);
+    add("clean", done && s.cash > START_CASH && sum("secret") === 0);
+    add("escaped", done && s.heat === 0 && sum("secretSold") >= 50);
+    add("busted", s.over === "raided");
+    add("hard", done && s.mode === "hard");
+    add("tycoon", done && s.cash >= ranks(s.mode)[0][0]);
+    return out;
+  }
+
+  // Bring a game saved before the rival shop or the flavors existed up to date.
+  function migrate(s) {
+    if (!s || typeof s !== "object") return s;
+    if (s.flavors === undefined) s.flavors = [];
+    if (s.v !== 1 || !s.last || !s.today) return s;
+    const rival = s.day >= RIVAL.day ? s.day : 0;
+    if (s.today.event && s.today.event.type === "rival") s.today.event = null;
+    delete s.rivalUntil;
+    return Object.assign(s, { v: SAVE_VERSION, rival, rivalSeen: false, cakes: false, secretOn: false, heat: 0,
+      last: Object.assign({ cakes: 0, cakePrice: 8, secret: 0 }, s.last) });
+  }
+
+  // Reject saves that are damaged or from another version.
+  function validSave(s) {
+    return !!s && s.v === SAVE_VERSION && Object.prototype.hasOwnProperty.call(MODES, s.mode) && Number.isInteger(s.day) &&
+      s.day >= 1 && s.day <= TOTAL_DAYS && Number.isFinite(s.cash) && Number.isFinite(s.reputation) && Number.isFinite(s.stock) && Number.isFinite(s.heat) && Number.isInteger(s.rival) &&
+      Array.isArray(s.flavors) && new Set(s.flavors).size === s.flavors.length && s.flavors.every(id => Object.prototype.hasOwnProperty.call(FLAVORS, id)) &&
+      Array.isArray(s.history) && !!s.last && !!s.today && !!WEATHER[s.today.forecast] && !!WEATHER[s.today.alt] && !!s.up &&
+      Object.keys(UPGRADES).every(id => Number.isInteger(s.up[id]) && s.up[id] >= 0 && s.up[id] <= UPGRADES[id].levels.length);
+  }
+
+  return { RIVAL, FLAVORS, FLAVOR_WINBACK, canAddFlavor, addFlavor, CAKES, SECRET, footfall, expectedCakes, expectedSecret, cakeCapacity, secretCapacity, heatAfter, raidChance, heatStage, rivalShare,
+    extrasCost, canStartCakes, startCakes, setSecret, migrate, START_CASH, TOTAL_DAYS, MIN_PRICE, MAX_PRICE, WEATHER, MODES, UPGRADES, EVENTS, ACHIEVEMENTS, RANKS, RECIPES,
+    newGame, playDay, validate, planCost, unitCost, capacity, rentFor, accuracy, expectedDemand, priceMood, recipe, rivalActive,
+    chooseEvent, nextUpgrade, canBuy, buy, ranks, rankFor, nextRank, earned, validSave, isEvent, round2, clamp };
+})();
+</script>
+<script>
+(function () {
+  "use strict";
+  const E = Engine;
+  const { START_CASH, TOTAL_DAYS, WEATHER, MODES, UPGRADES, EVENTS, ACHIEVEMENTS, round2, clamp } = E;
+  const $ = (id) => document.getElementById(id);
+
+  // ---------- Storage (the game still works if it's blocked) ----------
+  const store = {
+    get(k, fallback) { try { const v = JSON.parse(localStorage.getItem(k)); return v === null ? fallback : v; } catch (e) { return fallback; } },
+    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
+    del(k) { try { localStorage.removeItem(k); } catch (e) {} }
+  };
+  const SAVE = "cookieShopSave", BEST = "cookieShopBests", BADGES = "cookieShopBadges", SOUND = "cookieShopSound";
+  const asObject = (v) => (v && typeof v === "object" && !Array.isArray(v) ? v : {});
+
+  let state, busy = false;
+  let soundOn = store.get(SOUND, true) !== false;
+
+  function save() { if (state.over) store.del(SAVE); else store.set(SAVE, state); }
+
+  function todayKey() {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  }
+  function startGame(mode) {
+    state = E.newGame(mode, mode === "daily" ? "daily-" + todayKey() : Date.now() + "-" + Math.random());
+    save(); hideModal(); renderAll();
+  }
+
+  // ---------- Sound ----------
+  let audio = null;
+  function play(notes, gap) {
+    if (!soundOn) return;
+    try {
+      audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+      if (audio.state === "suspended") audio.resume();
+      notes.forEach((freq, i) => {
+        const t = audio.currentTime + i * (gap || 0.09), o = audio.createOscillator(), g = audio.createGain();
+        o.type = "triangle"; o.frequency.value = freq;
+        g.gain.setValueAtTime(0.07, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.22);
+        o.connect(g).connect(audio.destination); o.start(t); o.stop(t + 0.24);
+      });
+    } catch (e) {}
+  }
+  const sfx = {
+    coin: () => play([880, 1320], 0.05), good: () => play([523, 659, 784]), bad: () => play([330, 262], 0.14),
+    buy: () => play([440, 554, 659, 880], 0.06), win: () => play([523, 659, 784, 1047, 1319], 0.12)
+  };
+
+  // ---------- Planning ----------
+  const el = {
+    bakeRange: $("bakeRange"), bakeNum: $("bakeNum"), priceRange: $("priceRange"), priceNum: $("priceNum"),
+    adRange: $("adRange"), adNum: $("adNum"),
+    cakeRange: $("cakeRange"), cakeNum: $("cakeNum"), cakePriceRange: $("cakePriceRange"), cakePriceNum: $("cakePriceNum"),
+    secretRange: $("secretRange"), secretNum: $("secretNum"), openBtn: $("openBtn"), warn: $("warn")
+  };
+  function link(range, num, decimals) {
+    range.addEventListener("input", () => { num.value = (+range.value).toFixed(decimals); updatePlan(); });
+    num.addEventListener("input", () => { range.value = num.value; updatePlan(); });
+    num.addEventListener("keydown", (e) => { if (e.key === "Enter") openShop(); });
+  }
+  link(el.bakeRange, el.bakeNum, 0);
+  link(el.priceRange, el.priceNum, 2);
+  link(el.adRange, el.adNum, 0);
+  link(el.cakeRange, el.cakeNum, 0);
+  link(el.cakePriceRange, el.cakePriceNum, 2);
+  link(el.secretRange, el.secretNum, 0);
+  el.openBtn.addEventListener("click", openShop);
+
+  function readInputs() {
+    return {
+      bake: Math.max(0, Math.floor(+el.bakeNum.value || 0)),
+      price: Math.max(0, round2(+el.priceNum.value || 0)),
+      ad: Math.max(0, Math.floor(+el.adNum.value || 0)),
+      cakes: state.cakes ? Math.max(0, Math.floor(+el.cakeNum.value || 0)) : 0,
+      cakePrice: Math.max(0, round2(+el.cakePriceNum.value || 0)),
+      secret: state.secretOn ? Math.max(0, Math.floor(+el.secretNum.value || 0)) : 0
+    };
+  }
+
+  function updatePlan() {
+    if (busy) return;
+    const inp = readInputs(), total = E.planCost(state, inp), left = round2(state.cash - total);
+    $("bIng").textContent = money(inp.bake * E.unitCost(state));
+    $("extraRow").style.display = state.cakes || state.secretOn ? "flex" : "none";
+    $("bExtra").textContent = money(E.extrasCost(inp));
+    $("bAd").textContent = money(inp.ad);
+    $("bRent").textContent = money(E.rentFor(state));
+    $("bTotal").textContent = money(total);
+    $("bLeft").textContent = money(left);
+    $("bLeft").className = left < 0 ? "neg" : "";
+
+    const mood = E.priceMood(state, inp.price);
+    $("mood").textContent = mood.text;
+    $("mood").className = "mood " + mood.key;
+
+    const notes = [];
+    if (state.stock) notes.push(`🫙 ${state.stock} fresh cookies kept from yesterday will be sold too.`);
+    if (state.up.ledger) {
+      const d = E.expectedDemand(state, inp.price, inp.ad, state.today.forecast);
+      notes.push(`📒 Expect ${Math.round(d * 0.85)}–${Math.round(d * 1.15)} customers if the forecast holds.`);
+    }
+    const ev = state.today.event;
+    if (ev && ev.type === "order" && ev.choice === "yes") {
+      const spare = inp.bake + state.stock - ev.qty;
+      notes.push(spare < 0 ? `📦 You need ${-spare} more cookies to fill the bulk order.` : `📦 ${ev.qty} go to the bulk order, leaving ${spare} for the shop.`);
+    }
+    if (state.up.ledger && state.cakes) notes.push(`🎂 About ${Math.round(E.expectedCakes(state, inp.cakePrice, inp.ad, state.today.forecast))} people should want a cake.`);
+    $("planNotes").textContent = notes.join(" ");
+
+    const risk = E.raidChance(state, inp.secret);
+    $("raidRisk").textContent = state.over ? "" : `Raid risk today: ${percent(risk)}`;
+    $("raidRisk").className = "mood" + (risk > 0 ? " ripoff" : "");
+    $("raidRisk").style.display = state.secretOn || state.heat > 0 ? "block" : "none";
+
+    const err = state.over ? "" : E.validate(state, inp);
+    el.warn.textContent = err;
+    el.openBtn.disabled = !!err || !!state.over;
+  }
+
+  function openShop() {
+    if (state.over || busy || $("overlay").classList.contains("show")) return;
+    const inp = readInputs();
+    if (E.validate(state, inp)) { updatePlan(); return; }
+    const entry = E.playDay(state, inp);
+    // Saved before the animation, so refreshing can't undo a bad day.
+    const fresh = recordProgress();
+    busy = true;
+    setPlanEnabled(false);
+    el.openBtn.textContent = "Serving customers…";
+    playDay(entry).then(() => {
+      busy = false;
+      setPlanEnabled(true);
+      renderAll();
+      if (state.over) endGame(fresh);
+      else {
+        (entry.profit >= 0 ? sfx.good : sfx.bad)();
+        announce(fresh.badges);
+        meetRival();
+      }
+    });
+  }
+
+  function setPlanEnabled(on) {
+    [el.bakeRange, el.bakeNum, el.priceRange, el.priceNum, el.adRange, el.adNum, el.cakeRange, el.cakeNum, el.cakePriceRange, el.cakePriceNum, el.secretRange, el.secretNum].forEach(i => { i.disabled = !on; });
+    document.querySelectorAll("#upgrades button, #event button, #ventures button, #newBtn").forEach(b => { b.disabled = true; });
+    if (on) $("newBtn").disabled = false; else el.openBtn.disabled = true;
+  }
+
+  // Saves the game, badges and best score. Returns what was new.
+  function recordProgress() {
+    const had = asObject(store.get(BADGES, {})), badges = E.earned(state).filter(id => !had[id]);
+    if (badges.length) { badges.forEach(id => { had[id] = true; }); store.set(BADGES, had); }
+    let best = null, record = false;
+    if (state.over === "complete") {
+      const bests = asObject(store.get(BEST, {})), key = state.mode === "daily" ? state.seed : state.mode;
+      const old = Number.isFinite(bests[key]) ? bests[key] : null;
+      record = old !== null && state.cash > old;
+      best = old === null ? state.cash : Math.max(old, state.cash);
+      bests[key] = best;
+      store.set(BEST, bests);
+    }
+    save();
+    return { badges, best, record };
+  }
+
+  let noticeTimer;
+  function notice(text) {
+    $("notice").textContent = text;
+    $("notice").classList.add("show");
+    clearTimeout(noticeTimer);
+    noticeTimer = setTimeout(() => $("notice").classList.remove("show"), 3200);
+  }
+  function announce(ids) {
+    if (ids.length) notice("Achievement: " + ids.map(id => `${ACHIEVEMENTS[id].icon} ${ACHIEVEMENTS[id].name}`).join(", "));
+  }
+
+  // ---------- Rendering ----------
+  function renderAll() {
+    const t = state.today, w = WEATHER[t.forecast], rent = E.rentFor(state), cost = E.unitCost(state);
+    $("sDay").textContent = `${state.day} / ${TOTAL_DAYS}`;
+    $("sCash").textContent = money(state.cash);
+    $("sRep").innerHTML = stars(state.reputation);
+    $("progress").style.width = (state.history.length / TOTAL_DAYS * 100) + "%";
+    $("subtitle").textContent = `${MODES[state.mode].icon} ${MODES[state.mode].name} · ${E.recipe(state).name}`;
+
+    $("planDay").textContent = state.day;
+    const nextWeek = state.day + 7 - ((state.day - 1) % 7);
+    const rise = nextWeek <= TOTAL_DAYS && E.rentFor(state, nextWeek) > rent ? `, $${E.rentFor(state, nextWeek)} from day ${nextWeek}` : "";
+    $("rentLabel").textContent = `Rent $${rent}${rise}`;
+    $("costEach").textContent = cost.toFixed(2);
+    $("ovenCap").textContent = E.capacity(state);
+    $("wIcon").textContent = w.icon;
+    $("wTitle").textContent = w.name;
+    $("wNote").textContent = w.note;
+    $("wConf").textContent = E.accuracy(state) === 1 ? "Certain" : `${Math.round(E.accuracy(state) * 100)}% sure`;
+    el.openBtn.textContent = state.over ? "Game over" : `Open the shop for Day ${state.day}`;
+
+    renderEvent();
+    renderUpgrades();
+    renderVentures();
+    fillPlan(state.last);
+    renderReport();
+    renderHistory();
+    renderChart();
+    resetScene(w);
+    updatePlan();
+  }
+
+  function fillPlan(src) {
+    const cost = E.unitCost(state), spare = state.cash - E.rentFor(state);
+    const maxBake = Math.max(0, Math.min(E.capacity(state), Math.floor(spare / cost + 1e-9)));
+    el.bakeRange.max = Math.max(1, maxBake);
+    el.adRange.max = Math.max(1, Math.min(150, Math.floor(spare)));
+    const bake = Math.min(src.bake, maxBake);
+    setVal(el.bakeRange, el.bakeNum, bake, 0);
+    setVal(el.priceRange, el.priceNum, src.price, 2);
+    setVal(el.adRange, el.adNum, Math.min(src.ad, Math.max(0, Math.floor(spare - bake * cost))), 0);
+
+    let left = spare - round2(bake * cost) - +el.adNum.value;
+    const fit = (want, cap, unit) => { const n = Math.max(0, Math.min(want, cap, Math.floor(left / unit + 1e-9))); left -= n * unit; return n; };
+    $("cakeBox").style.display = state.cakes ? "block" : "none";
+    $("secretBox").style.display = state.secretOn ? "block" : "none";
+    el.cakeRange.max = Math.max(1, E.cakeCapacity(state));
+    setVal(el.cakeRange, el.cakeNum, fit(src.cakes, E.cakeCapacity(state), E.CAKES.cost), 0);
+    setVal(el.cakePriceRange, el.cakePriceNum, src.cakePrice || 8, 2);
+    setVal(el.secretRange, el.secretNum, fit(src.secret, E.secretCapacity(state), E.SECRET.cost), 0);
+  }
+
+  function eventText(e) {
+    if (e.type === "order") return `A customer wants ${e.qty} cookies today and will pay ${money(e.pay)}. If you accept and fall short, your reputation suffers.`;
+    if (e.type === "breakdown") return `Pay ${money(e.repair)} to fix it now, or bake at half capacity today.`;
+    return EVENTS[e.type].text;
+  }
+  function renderEvent() {
+    const box = $("event"), e = state.over ? null : state.today.event;
+    if (!e) {
+      box.style.display = "none";
+      box.innerHTML = "";
+      return;
+    }
+    box.style.display = "block";
+    let foot = "";
+    if (e.choice === null) {
+      const order = e.type === "order", broke = !order && state.cash - e.repair < E.rentFor(state);
+      foot = `<div class="choices"><button class="primary" style="margin:0" id="evYes" ${broke ? "disabled" : ""}>${order ? "Accept" : "Repair it"}</button>
+        <button class="secondary" id="evNo">${order ? "Decline" : "Half capacity"}</button></div>`;
+    } else if (e.choice) {
+      const yes = e.choice === "yes";
+      foot = `<div class="mood">${e.type === "order" ? (yes ? "Accepted ✓" : "Declined") : (yes ? "Repaired ✓" : "Baking at half capacity")}</div>`;
+    }
+    box.innerHTML = `<strong>${EVENTS[e.type].icon} ${EVENTS[e.type].title}</strong>${eventText(e)}${foot}`;
+    if (e.choice === null) {
+      $("evYes").onclick = () => decide(true);
+      $("evNo").onclick = () => decide(false);
+    }
+  }
+  function decide(yes) {
+    if (busy || !E.chooseEvent(state, yes)) return;
+    changedWhilePlanning();
+  }
+  // Re-render after a purchase or decision without losing what the player typed.
+  function changedWhilePlanning(extra) {
+    const typed = Object.assign(readInputs(), extra);
+    save();
+    renderAll();
+    fillPlan(typed);
+    updatePlan();
+  }
+
+  // ---------- The rival, flavors, cakes and the secret recipe ----------
+  const percent = (p) => p > 0 && p < 0.01 ? "under 1%" : Math.round(p * 100) + "%";
+  function renderVentures() {
+    $("ventureCard").style.display = E.rivalActive(state) ? "block" : "none";
+    if (!E.rivalActive(state)) return;
+    const off = state.over ? "disabled" : "", stage = E.heatStage(state.heat), S = E.SECRET, C = E.CAKES;
+    const share = Math.round(E.rivalShare(state) * 100);
+    $("ventures").innerHTML = `
+      <div class="venture"><strong>🏪 Crumbs &amp; Co. is taking ${share}% of your customers</strong><p style="margin-bottom:0">The better your reputation, the more stay loyal to you.</p></div>
+      <div class="venture"><strong>🌈 New flavors</strong><p>Each one wins back ${percent(E.FLAVOR_WINBACK)} of the customers Crumbs &amp; Co. would take, for the rest of the game.</p>
+        <div class="flavors">${Object.keys(E.FLAVORS).map(id => {
+          const f = E.FLAVORS[id];
+          return state.flavors.includes(id) ? `<span class="owned">${f.icon} ${f.name} ✓</span>`
+            : `<button class="secondary" data-flavor="${id}" ${E.canAddFlavor(state, id) ? "" : "disabled"}>${f.icon} Add ${f.name.toLowerCase()} · $${f.cost}</button>`;
+        }).join("")}</div></div>
+      <div class="venture"><strong>🎂 Cakes</strong><p>${state.cakes ? "Your cake kitchen is up and running. Choose how many to bake in your plan." : `Sell for around $8 and cost ${money(C.cost)} each to make. Unsold cakes are always thrown away.`}</p>
+        ${state.cakes ? `<span class="owned">Owned ✓</span>` : `<button class="secondary" id="cakeBtn" ${E.canStartCakes(state) ? "" : "disabled"}>Start baking cakes · $${C.setup}</button>`}</div>
+      <div class="venture"><strong>🤫 Secret recipe</strong><p>Illegal, but sells for ${money(S.price)} and costs ${money(S.cost)}. Every batch raises police heat. If you're raided, you lose everything.</p>
+        <button class="${state.secretOn ? "primary" : "secondary"}" style="margin:0" id="secretBtn" ${off}>${state.secretOn ? "Stop selling now" : "Start selling"}</button>
+        ${state.secretOn || state.heat > 0 ? `<div class="heat" role="img" aria-label="Police heat ${Math.round(state.heat)} out of 100"><div style="width:${state.heat}%"></div></div>
+          <div class="mood">${stage.icon} ${stage.name} · heat ${Math.round(state.heat)}/100</div>` : ""}
+        ${!state.secretOn && state.heat > 0 ? `<p style="margin:4px 0 0">You've stopped, but heat takes time to fade.</p>` : ""}</div>`;
+    $("ventures").querySelectorAll("[data-flavor]").forEach(b => { b.onclick = () => buyFlavor(b.dataset.flavor); });
+    if ($("cakeBtn")) $("cakeBtn").onclick = openCakes;
+    $("secretBtn").onclick = () => toggleSecret(!state.secretOn);
+  }
+  function buyFlavor(id) {
+    if (busy || !E.addFlavor(state, id)) return;
+    sfx.buy();
+    changedWhilePlanning();
+    const fresh = recordProgress(), f = E.FLAVORS[id];
+    if (fresh.badges.length) announce(fresh.badges); else notice(`${f.icon} ${f.name} is on the menu!`);
+  }
+  function openCakes() {
+    if (busy || !E.startCakes(state)) return false;
+    sfx.buy();
+    state.last.cakes = 4;
+    changedWhilePlanning({ cakes: 4 });
+    notice("🎂 You can bake cakes now!");
+    return true;
+  }
+  function toggleSecret(on) {
+    if (busy || !E.setSecret(state, on)) return;
+    changedWhilePlanning({ secret: on ? 8 : 0 });
+    notice(on ? "🤫 Keep this between us…" : "You've stopped selling the secret recipe.");
+  }
+  function meetRival() {
+    if (!E.rivalActive(state) || state.rivalSeen || state.over) return;
+    state.rivalSeen = true;
+    save();
+    const flavorIds = Object.keys(E.FLAVORS), canFlavor = flavorIds.some(id => E.canAddFlavor(state, id));
+    const cheapest = Math.min(...flavorIds.map(id => E.FLAVORS[id].cost));
+    showModal(`
+      <h3>🏪 A rival has opened!</h3>
+      <p class="muted">Crumbs &amp; Co. just opened across the street, and it's taking some of your customers for good. How will you fight back?</p>
+      <div class="modes" style="grid-template-columns:1fr">
+        <button class="mode" id="rFlavor" ${canFlavor ? "" : "disabled"}><b>🌈 Add new flavors · from $${cheapest}</b>Cheap and safe. Each flavor wins some customers back.${canFlavor ? "" : "<em>You can't afford this yet, but you can start later.</em>"}</button>
+        <button class="mode" id="rCake" ${E.canStartCakes(state) ? "" : "disabled"}><b>🎂 Bake cakes · $${E.CAKES.setup}</b>A second product with steady, honest profit.${E.canStartCakes(state) ? "" : "<em>You can't afford this yet, but you can start later.</em>"}</button>
+        <button class="mode" id="rSecret"><b>🤫 Sell the secret recipe</b>Big money, but it's illegal. Stop whenever you like. If the police raid you first, you lose everything.</button>
+        <button class="mode" id="rStay"><b>🍪 Stick to cookies</b>Win on reputation. You can change your mind at any time.</button>
+      </div>`, { dismiss: true });
+    $("rFlavor").onclick = () => {
+      hideModal();
+      $("ventureCard").scrollIntoView({ block: "start" });
+      const first = $("ventures").querySelector("[data-flavor]:not(:disabled)");
+      if (first) first.focus({ preventScroll: true });
+    };
+    $("rCake").onclick = () => { hideModal(); openCakes(); };
+    $("rSecret").onclick = () => { hideModal(); toggleSecret(true); };
+    $("rStay").onclick = hideModal;
+  }
+
+  function renderUpgrades() {
+    $("upgrades").innerHTML = Object.keys(UPGRADES).map(id => {
+      const u = E.nextUpgrade(state, id), levels = UPGRADES[id].levels, shown = u || levels[levels.length - 1];
+      const action = u ? `<button class="secondary" data-buy="${id}" aria-label="Buy ${shown.name} for $${u.cost}" ${E.canBuy(state, id) ? "" : "disabled"}>$${u.cost}</button>` : `<span class="owned">Owned ✓</span>`;
+      return `<div class="upgrade"><div class="u-icon">${UPGRADES[id].icon}</div><div class="u-text">${shown.name}<span>${shown.desc}</span></div>${action}</div>`;
+    }).join("");
+  }
+  $("upgrades").addEventListener("click", (ev) => {
+    const b = ev.target.closest("[data-buy]");
+    if (!b || busy) return;
+    const u = E.nextUpgrade(state, b.dataset.buy);
+    if (!E.buy(state, b.dataset.buy)) return;
+    sfx.buy();
+    changedWhilePlanning();
+    const fresh = recordProgress();
+    if (fresh.badges.length) announce(fresh.badges); else notice(`${u.name} is yours!`);
+  });
+
+  // ---------- Street scene animation ----------
+  const scene = $("scene"), crowd = $("crowd"), hud = $("hud"), stockEl = $("stock"),
+        doorSign = $("doorSign"), toastEl = $("sceneToast"), skipBtn = $("skipBtn"), animToggle = $("animToggle");
+  const WALKERS = ["🚶", "🚶‍♀️", "🚶‍♂️", "🚶🏽", "🚶🏾‍♀️", "🚶🏻‍♂️", "🚶🏿‍♀️", "🚶🏼", "🚶🏽‍♂️", "🚶🏻‍♀️"];
+  const MAX_SPRITES = 36;
+  const reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let currentRun = null;
+  let sceneWeatherKey = null;
+
+  try { if (localStorage.getItem("cookieShopAnimate") === "off") animToggle.checked = false; } catch (e) {}
+  animToggle.addEventListener("change", () => {
+    try { localStorage.setItem("cookieShopAnimate", animToggle.checked ? "on" : "off"); } catch (e) {}
+  });
+  skipBtn.addEventListener("click", () => currentRun && currentRun.skip());
+
+  function setSceneWeather(w) {
+    if (sceneWeatherKey === w.key) return;
+    sceneWeatherKey = w.key;
+    scene.dataset.weather = w.key;
+    $("skyIcon").textContent = { sunny: "☀️", cloudy: "☁️", rainy: "🌧️", chilly: "🌥️", festival: "🎈" }[w.key];
+
+    const parts = $("particles");
+    parts.innerHTML = "";
+    if (w.key === "rainy" || w.key === "chilly") {
+      const n = w.key === "rainy" ? 45 : 22;
+      for (let i = 0; i < n; i++) {
+        const d = document.createElement("div");
+        d.className = w.key === "rainy" ? "drop" : "flake";
+        d.style.left = (Math.random() * 110) + "%";
+        d.style.animationDuration = (w.key === "rainy" ? 0.5 + Math.random() * 0.4 : 3 + Math.random() * 3) + "s";
+        d.style.animationDelay = (-Math.random() * 4) + "s";
+        parts.appendChild(d);
+      }
+    }
+    const bunting = $("bunting");
+    bunting.innerHTML = "";
+    if (w.key === "festival") {
+      const colors = ["#c2453d", "#e0a43b", "#2f8a57", "#3b7dd8", "#a14fc4"];
+      for (let i = 0; i < 18; i++) {
+        const f = document.createElement("div");
+        f.className = "flag";
+        f.style.borderTopColor = colors[i % colors.length];
+        f.style.animationDelay = (i * 0.1) + "s";
+        bunting.appendChild(f);
+      }
+    }
+  }
+
+  function resetScene(weather) {
+    setSceneWeather(weather);
+    crowd.innerHTML = "";
+    doorSign.textContent = "CLOSED";
+    doorSign.className = "door-sign";
+    stockEl.style.display = "none";
+    toastEl.classList.remove("show");
+    skipBtn.style.display = "none";
+    $("rival").style.display = !state.over && E.rivalActive(state) ? "block" : "none";
+    $("window").textContent = state.cakes ? "🍪🎂🍪" : ["🍪🥛🍪", "🍪🍫🍪", "🍪🍮🍪"][state.up.recipe];
+    scene.classList.remove("raid");
+    $("police").style.display = state.heat >= 45 ? "block" : "none";
+    $("police").textContent = state.heat >= 70 ? "🕵️🚓" : "🚓";
+    hud.innerHTML = state.over ? "" : `<span class="pill">Day ${state.day} · planning</span>`;
+  }
+
+  function toast(text, ms) {
+    toastEl.textContent = text;
+    toastEl.classList.add("show");
+    if (ms) setTimeout(() => toastEl.classList.remove("show"), ms);
+  }
+
+  function setHud(customers, sold, revenue) {
+    hud.innerHTML = `<span class="pill">👥 ${customers}</span><span class="pill">🍪 ${sold} sold</span><span class="pill">💵 ${money(revenue)}</span>`;
+  }
+
+  function setStock(n) {
+    stockEl.style.display = "block";
+    stockEl.textContent = n > 0 ? `🍪 ${n} left` : "Sold out!";
+    stockEl.classList.toggle("out", n <= 0);
+    if (n <= 0) { doorSign.textContent = "SOLD OUT"; doorSign.className = "door-sign"; }
+  }
+
+  // Split a total into n near-equal integer parts
+  function split(total, n) {
+    const out = [];
+    for (let i = 0; i < n; i++) out.push(Math.floor(total / n) + (i < total % n ? 1 : 0));
+    return out;
+  }
+
+  function playDay(h) {
+    return new Promise((resolve) => {
+      const run = { timers: [], done: false };
+      currentRun = run;
+      const later = (fn, ms) => run.timers.push(setTimeout(fn, ms));
+      const wait = (ms) => new Promise(r => later(r, ms));
+
+      let customers = 0, sold = 0, stock = h.available;
+
+      const finish = () => {
+        if (run.done) return;
+        run.done = true;
+        run.timers.forEach(clearTimeout);
+        crowd.getAnimations({ subtree: true }).forEach(a => a.cancel());
+        crowd.innerHTML = "";
+        skipBtn.style.display = "none";
+        setHud(h.demand, h.sold, h.streetRevenue);
+        setStock(h.available - h.sold);
+        if (h.raided) { scene.classList.add("raid"); $("police").style.display = "block"; $("police").textContent = "🚓🚓"; sfx.bad(); }
+        toast(h.raided ? "🚨 Police raid! Everyone out!" : h.wasted + h.kept > 0 ? `Closing time! ${h.wasted + h.kept} left over` : "Closing time! 🌙");
+        setTimeout(() => { toastEl.classList.remove("show"); resolve(); }, animToggle.checked && !reduceMotion ? (h.raided ? 2200 : 900) : 250);
+      };
+      run.skip = finish;
+
+      // Set the stage
+      setSceneWeather(WEATHER[h.weather]);
+      const surprise = h.weather !== h.forecast;
+      crowd.innerHTML = "";
+      doorSign.textContent = "OPEN";
+      doorSign.className = "door-sign open";
+      setHud(0, 0, 0);
+      setStock(h.available);
+      if (h.available === 0) { doorSign.textContent = "SOLD OUT"; doorSign.className = "door-sign"; }
+
+      if (!animToggle.checked || reduceMotion) { finish(); return; }
+
+      skipBtn.style.display = "block";
+      toast(surprise ? `Surprise! It's ${WEATHER[h.weather].name.toLowerCase()} ${WEATHER[h.weather].icon}` : `Day ${h.day}: open for business!`, 1300);
+
+      // How many walkers to draw: one per customer, scaled down on busy days
+      const scale = Math.max(1, h.demand / MAX_SPRITES);
+      const nBuy = h.sold > 0 ? Math.max(1, Math.round(h.sold / scale)) : 0;
+      const nSad = h.unmet > 0 ? Math.max(1, Math.round(h.unmet / scale)) : 0;
+      const queue = [
+        ...split(h.sold, nBuy).map(q => ({ buy: true, qty: q })),
+        ...split(h.unmet, nSad).map(q => ({ buy: false, qty: q }))
+      ];
+
+      if (queue.length === 0) {
+        toast("A quiet day… nobody came in 🍃");
+        later(finish, 1800);
+        return;
+      }
+
+      const W = scene.clientWidth;
+      const sRect = scene.getBoundingClientRect(), dRect = $("door").getBoundingClientRect();
+      const doorX = dRect.left - sRect.left + dRect.width / 2 - 15;
+      const exitX = W + 40;
+      const startX = -45;
+      const spawnWindow = Math.min(3200, Math.max(1000, queue.length * 200));
+      const gap = spawnWindow / queue.length;
+      let remaining = queue.length;
+
+      const oneDone = () => { if (--remaining === 0) later(finish, 250); };
+
+      let lastPop = 0, pending = 0;
+      const popMoney = (amount) => {
+        pending += amount;
+        const now = performance.now();
+        if (now - lastPop < 350) return;     // group rapid sales into one label
+        lastPop = now;
+        amount = pending; pending = 0;
+        const f = document.createElement("div");
+        f.className = "float";
+        f.textContent = "+" + money(amount);
+        f.style.left = (doorX + 15 + (Math.random() * 30 - 15)) + "px";
+        f.style.bottom = "150px";
+        scene.appendChild(f);
+        sfx.coin();
+        setTimeout(() => f.remove(), 1000);
+      };
+
+      async function walker(spec, i) {
+        const c = document.createElement("div");
+        c.className = "cust";
+        const lane = 6 + Math.floor(Math.random() * 14);   // a little depth variation
+        c.style.bottom = lane + "px";
+        c.style.zIndex = 30 - lane;
+        c.style.fontSize = (34 + (20 - lane) * 0.4) + "px";
+        c.innerHTML = `<span class="bob"><span class="body">${WALKERS[i % WALKERS.length]}</span></span><span class="bubble"></span>`;
+        c.style.transform = `translateX(${startX}px)`;
+        crowd.appendChild(c);
+        const bob = c.querySelector(".bob"), bubble = c.querySelector(".bubble");
+        const speed = 0.24 + Math.random() * 0.08;          // px per ms
+        const tIn = (doorX - startX) / speed, tOut = (exitX - doorX) / speed;
+
+        try {
+          await c.animate([{ transform: `translateX(${startX}px)` }, { transform: `translateX(${doorX}px)` }],
+                          { duration: tIn, fill: "forwards" }).finished;
+          if (run.done) return;
+
+          if (spec.buy) {
+            // Step inside, buy, come back out with a cookie
+            await c.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 180, fill: "forwards" }).finished;
+            customers += spec.qty; sold += spec.qty; stock -= spec.qty;
+            setHud(customers, sold, sold * h.price);
+            setStock(stock);
+            popMoney(spec.qty * h.price);
+            await wait(320);
+            if (run.done) return;
+            bubble.textContent = "🍪";
+            await c.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 180, fill: "forwards" }).finished;
+            bubble.classList.add("show");
+          } else {
+            // Sold out: a sad face and keep walking
+            customers += spec.qty;
+            setHud(customers, sold, sold * h.price);
+            setStock(0);
+            bob.classList.add("still");
+            bubble.textContent = Math.random() < 0.5 ? "😞" : "💔";
+            bubble.classList.add("show");
+            await wait(380);
+            if (run.done) return;
+            bob.classList.remove("still");
+          }
+
+          await c.animate([{ transform: `translateX(${doorX}px)` }, { transform: `translateX(${exitX}px)` }],
+                          { duration: tOut, fill: "forwards" }).finished;
+          c.remove();
+          oneDone();
+        } catch (e) { /* animation cancelled by Skip */ }
+      }
+
+      queue.forEach((spec, i) => later(() => walker(spec, i), 400 + i * gap));
+    });
+  }
+  function setVal(range, num, v, d) { range.value = v; num.value = (+v).toFixed(d); }
+
+  function renderReport() {
+    const h = state.history[state.history.length - 1];
+    if (!h) {
+      $("reportDay").textContent = "";
+      $("reportBody").innerHTML = `<div class="empty">Set up your first day and open the shop. Your results will appear here.</div>`;
+      return;
+    }
+    const w = WEATHER[h.weather], total = h.available + h.orderQty;
+    const leftover = total === 0 ? "Nothing to sell" : h.wasted + h.kept === 0 ? "Sold out!" :
+      [h.wasted ? h.wasted + " went stale" : "", h.kept ? h.kept + " kept fresh" : ""].filter(Boolean).join(", ");
+    $("reportDay").textContent = `Day ${h.day} · ${w.icon} ${w.name}`;
+    $("reportBody").innerHTML = `
+      <div class="results">
+        <div class="tile"><div class="label">Cookies sold</div><div class="value">${h.sold + h.orderQty} <span class="muted" style="font-size:14px;font-weight:500">/ ${total}</span></div>
+          <div class="sub">${leftover}</div></div>
+        <div class="tile"><div class="label">Revenue</div><div class="value">${money(h.revenue)}</div>
+          <div class="sub">${h.sold} × ${money(h.price)}${h.orderPay ? ` + ${money(h.orderPay)} order` : ""}${h.cakeRevenue || h.secretRevenue ? ` + ${money((h.cakeRevenue || 0) + (h.secretRevenue || 0))} extras` : ""}</div></div>
+        <div class="tile"><div class="label">Expenses</div><div class="value">${money(h.expenses)}</div>
+          <div class="sub">Ingr. ${money(h.ingredients)} · Ads ${money(h.ad)} · Rent ${money(h.rent)}</div></div>
+        <div class="tile"><div class="label">Profit</div><div class="value ${h.profit >= 0 ? "pos" : "neg"}">${signedMoney(h.profit)}</div>
+          <div class="sub">${h.revenue > 0 ? Math.round(h.profit / h.revenue * 100) + "% margin" : "No sales"}</div></div>
+        <div class="tile"><div class="label">Reputation</div><div class="value stars">${stars(h.repAfter)}</div>
+          <div class="sub">${h.repAfter > h.repBefore + 1e-9 ? "▲ Rising" : h.repAfter < h.repBefore - 1e-9 ? "▼ Falling" : "Steady"}</div></div>
+        <div class="tile"><div class="label">Customers</div><div class="value">${h.demand}</div>
+          <div class="sub">${h.unmet > 0 ? h.unmet + " left empty-handed" : h.demand ? "Everyone was served" : "Nobody came in"}</div></div>
+        ${h.cakes ? `<div class="tile"><div class="label">🎂 Cakes sold</div><div class="value">${h.cakesSold} <span class="muted" style="font-size:14px;font-weight:500">/ ${h.cakes}</span></div><div class="sub">${money(h.cakeRevenue)} at ${money(h.cakePrice)} each</div></div>` : ""}
+        ${h.secret ? `<div class="tile"><div class="label">🤫 Secret recipe</div><div class="value">${h.secretSold} <span class="muted" style="font-size:14px;font-weight:500">/ ${h.secret}</span></div><div class="sub">${money(h.secretRevenue)}</div></div>` : ""}
+      </div>
+      <p class="story">${story(h)}</p>`;
+  }
+
+  function story(h) {
+    const bits = [];
+    if (h.raided) return `🚨 The police raided the shop and seized ${money(h.seized)}. It's all gone.`;
+    const stage = E.heatStage(h.heat || 0), before = E.heatStage(h.heatBefore || 0);
+    if (h.heat > h.heatBefore && stage.min >= 20 && stage !== before) bits.push(`${stage.icon} ${stage.name}. It might be time to stop.`);
+    if (h.heatBefore > 0 && h.heat === 0) bits.push(`The police have lost interest. You're in the clear.`);
+    if (h.cakes && h.cakes - h.cakesSold > h.cakes * 0.4) bits.push(`${h.cakes - h.cakesSold} cakes were thrown away. Bake fewer, or lower the price.`);
+    if (h.weather !== h.forecast) bits.push(`The forecast said ${WEATHER[h.forecast].name.toLowerCase()}, but it turned out ${WEATHER[h.weather].name.toLowerCase()}.`);
+    if (h.orderTaken) bits.push(h.orderFilled ? `The bulk order went out on time.` : `You couldn't fill the bulk order, and word got around.`);
+    if (h.unmet > 0 && h.unmet / h.demand > 0.3) bits.push(`You ran out early and ${h.unmet} customers walked away. Bake more next time, or charge a bit more.`);
+    else if (h.unmet > 0) bits.push(`You sold out with a few customers still waiting. Nicely judged.`);
+    if (h.wasted > 0 && h.wasted / h.available > 0.3) bits.push(`${h.wasted} cookies went stale. Try a smaller batch.`);
+    if (h.mood === "ripoff") bits.push(`Customers grumbled about the high price, and your reputation took a hit.`);
+    else if (h.mood === "steep") bits.push(`Some customers found the price too steep, which cost you some reputation.`);
+    else if (h.mood === "bargain" && h.sold > 0) bits.push(`People loved the bargain price, and word is spreading.`);
+    if (h.event === "critic" && h.repAfter > h.repBefore) bits.push(`The critic left a glowing review.`);
+    if (h.event === "critic" && h.repAfter < h.repBefore) bits.push(`The critic was not impressed.`);
+    if (h.ad >= 40) bits.push(`Heavy advertising has diminishing returns. Check that it's paying for itself.`);
+    if (!bits.length) bits.push(h.profit >= 0 ? `A steady day at the shop. Keep it up!` : `A tough day. Try adjusting your price or batch size.`);
+    return bits.join(" ");
+  }
+
+  function renderHistory() {
+    $("history").innerHTML = state.history.length ? state.history.slice().reverse().map(h => `
+      <tr>
+        <td>${h.day}</td><td title="${WEATHER[h.weather].name}">${WEATHER[h.weather].icon}${h.event ? ` <span title="${EVENTS[h.event].title}">${EVENTS[h.event].icon}</span>` : ""}</td><td>${h.bake}</td><td>${money(h.price)}</td><td>${money(h.ad)}</td>
+        <td>${h.sold + h.orderQty}${h.cakesSold ? ` +${h.cakesSold}🎂` : ""}${h.secretSold ? ` +${h.secretSold}🤫` : ""}</td><td>${money(h.revenue)}</td><td>${money(h.expenses)}</td>
+        <td class="${h.profit >= 0 ? "pos" : "neg"}">${signedMoney(h.profit)}</td><td><strong>${money(h.cash)}</strong></td>
+      </tr>`).join("") : `<tr><td colspan="10" class="muted" style="text-align:left;padding:16px"><span style="position:sticky;left:16px">No days played yet.</span></td></tr>`;
+  }
+
+  function renderChart() {
+    const svg = $("chart");
+    // Draw at the real pixel size so text and lines never get stretched
+    const W = Math.max(240, Math.round(svg.clientWidth || 600));
+    const H = Math.max(120, Math.round(svg.clientHeight || 160));
+    svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+    const P = { l: 44, r: 10, t: 12, b: 22 };
+    const pts = [START_CASH, ...state.history.map(h => h.cash)];
+    const maxV = Math.max(150, ...pts) * 1.08;
+    const minV = Math.min(0, ...pts);
+    const x = (i) => P.l + (i / TOTAL_DAYS) * (W - P.l - P.r);
+    const y = (v) => P.t + (1 - (v - minV) / (maxV - minV)) * (H - P.t - P.b);
+
+    let g = "";
+    const ticks = 4;
+    for (let i = 0; i <= ticks; i++) {
+      const v = minV + (maxV - minV) * i / ticks;
+      g += `<line x1="${P.l}" x2="${W - P.r}" y1="${y(v)}" y2="${y(v)}" stroke="#f0e7da" stroke-width="1"/>`;
+      g += `<text x="${P.l - 6}" y="${y(v) + 4}" text-anchor="end" font-size="10" fill="#8a7566">$${Math.round(v)}</text>`;
+    }
+    [1, 10, 20, 30].forEach(d => {
+      g += `<text x="${x(d)}" y="${H - 6}" text-anchor="${d === 30 ? "end" : d === 1 ? "start" : "middle"}" font-size="10" fill="#8a7566">Day ${d}</text>`;
+    });
+    g += `<line x1="${P.l}" x2="${W - P.r}" y1="${y(START_CASH)}" y2="${y(START_CASH)}" stroke="#c9b8a4" stroke-dasharray="4 4"/>`;
+
+    if (pts.length > 1) {
+      const line = pts.map((v, i) => `${x(i)},${y(v)}`).join(" ");
+      const area = `${x(0)},${y(minV)} ${line} ${x(pts.length - 1)},${y(minV)}`;
+      g += `<polygon points="${area}" fill="rgba(139,90,60,.10)"/>`;
+      g += `<polyline points="${line}" fill="none" stroke="#8b5a3c" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>`;
+      const li = pts.length - 1;
+      g += `<circle cx="${x(li)}" cy="${y(pts[li])}" r="4" fill="#8b5a3c"/>`;
+    } else {
+      g += `<text x="${(P.l + W - P.r) / 2}" y="${P.t + 4 + (H - P.t - P.b) * 0.125}" text-anchor="middle" font-size="12" fill="#8a7566">Your cash line will appear after Day 1</text>`;
+    }
+    svg.innerHTML = g;
+  }
+  // ---------- Menus ----------
+  let canDismiss = false, returnFocus = null;
+  function showModal(html, opts) {
+    const o = opts || {};
+    if (!$("overlay").classList.contains("show")) returnFocus = document.activeElement;
+    canDismiss = !!o.dismiss;
+    $("modal").className = "modal" + (o.wide ? " wide" : "");
+    $("modal").innerHTML = html;
+    $("overlay").classList.add("show");
+    $("page").inert = true;
+    $("modal").scrollTop = 0;
+    $("modal").focus();
+  }
+  function hideModal() {
+    if (!$("overlay").classList.contains("show")) return;
+    $("overlay").classList.remove("show");
+    $("page").inert = false;
+    if (returnFocus && returnFocus.focus) returnFocus.focus();
+  }
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && canDismiss) hideModal(); });
+  $("overlay").addEventListener("click", (e) => { if (e.target === $("overlay") && canDismiss) hideModal(); });
+
+  function modeMenu(canCancel) {
+    const bests = asObject(store.get(BEST, {})), playing = canCancel && !state.over && state.history.length > 0;
+    showModal(`
+      <h3>🍪 Cookie Shop</h3>
+      <p class="muted">Turn $${START_CASH} into a cookie empire in ${TOTAL_DAYS} days.${playing ? " <strong>Starting a new game replaces your current one.</strong>" : ""}</p>
+      <div class="modes">${Object.keys(MODES).map(m => {
+        const b = bests[m === "daily" ? "daily-" + todayKey() : m];
+        return `<button class="mode" data-mode="${m}"><b>${MODES[m].icon} ${MODES[m].name}</b>${MODES[m].desc}${Number.isFinite(b) ? `<em>Best: ${money(b)}</em>` : ""}</button>`;
+      }).join("")}</div>
+      ${canCancel ? `<button class="ghost" id="mClose">Back to my shop</button>` : ""}`, { wide: true, dismiss: canCancel });
+    $("modal").querySelectorAll("[data-mode]").forEach(b => { b.onclick = () => startGame(b.dataset.mode); });
+    if (canCancel) $("mClose").onclick = hideModal;
+  }
+
+  function badgeMenu() {
+    const had = asObject(store.get(BADGES, {})), ids = Object.keys(ACHIEVEMENTS);
+    showModal(`<h3>Achievements</h3><p class="muted">${ids.filter(id => had[id]).length} of ${ids.length} earned</p>
+      <div class="badges">${ids.map(id => `<div class="badge ${had[id] ? "got" : ""}">${had[id] ? ACHIEVEMENTS[id].icon : "🔒"} ${ACHIEVEMENTS[id].name}<span>${ACHIEVEMENTS[id].desc}</span></div>`).join("")}</div>
+      <button class="primary" id="mClose">Close</button>`, { wide: true, dismiss: true });
+    $("mClose").onclick = hideModal;
+  }
+
+  function helpMenu() {
+    showModal(`<h3>How to play</h3>
+      <ul>
+        <li>Each morning, choose how many cookies to bake, your price and your ad spend. Then open the shop.</li>
+        <li>The forecast can be wrong. Only street festivals are certain.</li>
+        <li>Fair prices and full shelves build your reputation, which brings in more customers.</li>
+        <li>Rent goes up every week. If you can't pay it in the morning, the shop closes for good.</li>
+        <li>Partway through, a rival shop opens for good. Win customers back with new flavors, earn more with cakes, or risk the illegal secret recipe.</li>
+        <li>Secret recipe sales raise police heat. Stop any time, but a raid can still happen until the heat fades, and it takes everything.</li>
+        <li>Better recipes let you charge more, and bigger ovens let you bake more.</li>
+        <li>Your final score is the cash you hold, so late upgrades may not pay for themselves.</li>
+      </ul>
+      <p class="muted" style="text-align:left;font-size:14px;margin-bottom:0">Targets for ${MODES[state.mode].name}:</p>
+      <div class="summary" style="margin-top:4px">${E.ranks(state.mode).slice(0, 4).map(r => `<div class="row"><span>${r[1]}</span><span>${money(r[0])}</span></div>`).join("")}</div>
+      <button class="primary" id="mClose">Got it</button>`, { dismiss: true });
+    $("mClose").onclick = hideModal;
+  }
+
+  function renderSound() {
+    $("soundBtn").textContent = soundOn ? "🔊 Sound" : "🔇 Muted";
+    $("soundBtn").setAttribute("aria-pressed", String(soundOn));
+  }
+  $("soundBtn").addEventListener("click", () => { soundOn = !soundOn; store.set(SOUND, soundOn); renderSound(); sfx.coin(); });
+  $("badgeBtn").addEventListener("click", () => { if (!busy) badgeMenu(); });
+  $("helpBtn").addEventListener("click", () => { if (!busy) helpMenu(); });
+  $("newBtn").addEventListener("click", () => { if (!busy) modeMenu(true); });
+
+  // ---------- End of game ----------
+  function shareText() {
+    const profits = state.history.map(h => h.profit), top = Math.max(1, ...profits), bars = "▁▂▃▄▅▆▇█";
+    const graph = profits.map(p => p < 0 ? "▁" : bars[Math.min(7, Math.floor(p / top * 7.99))]).join("");
+    const label = state.mode === "daily" ? `Daily challenge ${state.seed.slice(6)}` : MODES[state.mode].name;
+    const result = state.over === "raided" ? `🚨 raided by the police on day ${state.day}` : state.over === "bankrupt" ? `closed on day ${state.day}` : `${money(state.cash)} · ${E.rankFor(state.cash, state.mode)}`;
+    return `🍪 Cookie Shop (${label})\n${result}\n${graph}`;
+  }
+
+  function endGame(fresh) {
+    const H = state.history, raided = state.over === "raided", bankrupt = raided || state.over === "bankrupt", profit = round2(state.cash - START_CASH);
+    const best = H.reduce((a, h) => (!h.raided && h.profit > a.profit ? h : a), H[0]), next = E.nextRank(state.cash, state.mode);
+    const pc = profit >= 0 ? "pos" : "neg";
+    (bankrupt ? sfx.bad : sfx.win)();
+    showModal(`
+      <h3>${raided ? "🚨 Busted!" : bankrupt ? "🥲 Out of dough!" : "🍪 30 days complete!"}</h3>
+      <p class="muted">${raided ? `The police raided your shop on day ${state.day} and seized ${money(H[H.length - 1].seized)}.` : bankrupt ? `On day ${state.day} you couldn't cover the ${money(E.rentFor(state))} rent, so the shop had to close.` : `Your shop made it through the month.`}</p>
+      <div class="big ${pc}">${money(state.cash)}</div>
+      <div class="rank">${bankrupt ? (raided ? "Crime doesn't pay" : "Better luck next batch") : E.rankFor(state.cash, state.mode)}</div>
+      ${!bankrupt && next ? `<p class="muted" style="font-size:13px;margin:4px 0 0">${money(next[0] - state.cash)} short of ${next[1]}</p>` : ""}
+      <div class="summary">
+        <div class="row"><span class="muted">Total change in cash</span><span class="${pc}">${signedMoney(profit)}</span></div>
+        <div class="row"><span class="muted">Cookies sold</span><span>${H.reduce((s, h) => s + h.sold + h.orderQty, 0).toLocaleString()}</span></div>
+        <div class="row"><span class="muted">Total revenue</span><span>${money(H.reduce((s, h) => s + h.revenue, 0))}</span></div>
+        <div class="row"><span class="muted">Best day</span><span>Day ${best.day} (${signedMoney(best.profit)})</span></div>
+        <div class="row"><span class="muted">Final reputation</span><span class="stars">${stars(state.reputation)}</span></div>
+        ${fresh.best !== null ? `<div class="row"><span class="muted">Your best finish</span><span>${money(fresh.best)}${fresh.record ? " 🏆 New record!" : ""}</span></div>` : ""}
+        ${fresh.badges.length ? `<div class="row"><span class="muted">New achievements</span><span>${fresh.badges.map(id => ACHIEVEMENTS[id].icon).join(" ")}</span></div>` : ""}
+      </div>
+      <div class="btn-row"><button class="secondary" id="shareBtn">Copy result</button><button class="primary" id="playAgain">Play again</button></div>`);
+    $("playAgain").onclick = () => modeMenu(false);
+    $("shareBtn").onclick = async () => {
+      try { await navigator.clipboard.writeText(shareText()); $("shareBtn").textContent = "Copied ✓"; }
+      catch (e) { $("shareBtn").textContent = "Couldn't copy"; }
+    };
+  }
+
+  // ---------- Helpers ----------
+  function money(n) { return (n < 0 ? "-$" : "$") + Math.abs(n).toFixed(2); }
+  function signedMoney(n) { return (n >= 0 ? "+$" : "-$") + Math.abs(n).toFixed(2); }
+  function stars(rep) {
+    const n = clamp(Math.round(1 + (rep - 0.6) / 1.0 * 4), 1, 5);
+    return `<span role="img" aria-label="${n} out of 5 stars">${"★".repeat(n)}<span class="off">${"★".repeat(5 - n)}</span></span>`;
+  }
+
+  // ---------- Start ----------
+  renderSound();
+  const saved = E.migrate(store.get(SAVE, null));
+  if (E.validSave(saved) && !saved.over) {
+    state = saved;
+    renderAll();
+    if (state.history.length) notice(`Welcome back! It's day ${state.day}.`);
+    meetRival();
+  } else {
+    state = E.newGame("normal", "preview");
+    renderAll();
+    modeMenu(false);
+  }
+
+  // Redraw the chart when the screen size or orientation changes (not mid-day, which would spoil the result)
+  let resizeTimer;
+  const onResize = () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => { if (!busy) renderChart(); }, 120); };
+  if (window.ResizeObserver) new ResizeObserver(onResize).observe($("chart"));
+  else window.addEventListener("resize", onResize);
+})();
+</script>
+</body>
+</html>

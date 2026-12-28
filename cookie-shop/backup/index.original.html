@@ -1,0 +1,1075 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cookie Shop</title>
+<style>
+  :root {
+    --bg: #fbf6ee;
+    --card: #ffffff;
+    --ink: #3b2a20;
+    --muted: #8a7566;
+    --line: #eadfce;
+    --brown: #8b5a3c;
+    --brown-dark: #6e4329;
+    --cream: #f5e9d8;
+    --green: #2f8a57;
+    --red: #c2453d;
+    --shadow: 0 1px 2px rgba(59,42,32,.06), 0 6px 20px rgba(59,42,32,.07);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    line-height: 1.45;
+  }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 24px 20px 48px; }
+
+  header {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: 16px; margin-bottom: 20px;
+  }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .logo {
+    width: 48px; height: 48px; border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #e4b07a, #c98a52 70%);
+    position: relative; box-shadow: inset 0 -3px 0 rgba(0,0,0,.12); flex-shrink: 0;
+  }
+  .logo i {
+    position: absolute; width: 7px; height: 7px; border-radius: 50%; background: #5a3420;
+  }
+  h1 { font-size: 22px; margin: 0; letter-spacing: -.01em; }
+  .subtitle { color: var(--muted); font-size: 13px; margin: 2px 0 0; }
+
+  .stats { display: flex; gap: 10px; flex-wrap: wrap; }
+  .stat {
+    background: var(--card); border: 1px solid var(--line); border-radius: 12px;
+    padding: 8px 14px; min-width: 104px; box-shadow: var(--shadow);
+  }
+  .stat .label { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+  .stat .value { font-size: 19px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .stars { color: #e0a43b; letter-spacing: 1px; }
+  .stars .off { color: #e6dccd; }
+
+  .progress { height: 6px; background: var(--cream); border-radius: 99px; overflow: hidden; margin-bottom: 20px; }
+  .progress > div { height: 100%; background: var(--brown); width: 0; transition: width .4s ease; }
+
+  .grid { display: grid; grid-template-columns: 380px minmax(0, 1fr); gap: 20px; align-items: start; }
+  @media (max-width: 860px) { .grid { grid-template-columns: minmax(0, 1fr); } }
+  .grid > * { min-width: 0; }
+
+  .card {
+    background: var(--card); border: 1px solid var(--line); border-radius: 16px;
+    padding: 20px; box-shadow: var(--shadow);
+  }
+  .card + .card { margin-top: 20px; }
+  .card h2 { font-size: 15px; margin: 0 0 14px; display: flex; justify-content: space-between; align-items: baseline; }
+  .card h2 small { font-weight: 500; color: var(--muted); font-size: 12px; }
+
+  .forecast {
+    display: flex; align-items: center; gap: 12px;
+    background: var(--cream); border-radius: 12px; padding: 12px 14px; margin-bottom: 18px;
+  }
+  .forecast .icon { font-size: 30px; line-height: 1; }
+  .forecast .title { font-weight: 600; }
+  .forecast .note { font-size: 13px; color: var(--muted); }
+
+  .field { margin-bottom: 16px; }
+  .field-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+  .field label { font-weight: 600; font-size: 14px; }
+  .field .hint { font-size: 12px; color: var(--muted); }
+  .input-row { display: flex; gap: 10px; align-items: center; }
+  input[type=range] { flex: 1; accent-color: var(--brown); }
+  .num {
+    display: flex; align-items: center; border: 1px solid var(--line); border-radius: 10px;
+    padding: 0 10px; background: #fff; width: 110px;
+  }
+  .num:focus-within { border-color: var(--brown); box-shadow: 0 0 0 3px rgba(139,90,60,.15); }
+  .num span { color: var(--muted); font-size: 14px; }
+  .num input {
+    border: 0; outline: 0; width: 100%; padding: 8px 4px; font: inherit; font-size: 15px;
+    font-variant-numeric: tabular-nums; background: transparent; color: var(--ink);
+  }
+
+  .budget { border-top: 1px dashed var(--line); padding-top: 12px; margin-top: 4px; font-size: 14px; }
+  .row { display: flex; justify-content: space-between; padding: 3px 0; font-variant-numeric: tabular-nums; }
+  .row.total { font-weight: 700; border-top: 1px solid var(--line); margin-top: 6px; padding-top: 8px; }
+  .muted { color: var(--muted); }
+  .pos { color: var(--green); }
+  .neg { color: var(--red); }
+
+  .warn { color: var(--red); font-size: 13px; min-height: 20px; margin: 8px 0 0; }
+
+  button {
+    font: inherit; cursor: pointer; border: 0; border-radius: 12px;
+    padding: 12px 18px; font-weight: 600; font-size: 15px;
+    transition: transform .05s ease, background .15s ease, opacity .15s;
+  }
+  button:active { transform: translateY(1px); }
+  .primary { background: var(--brown); color: #fff; width: 100%; margin-top: 8px; }
+  .primary:hover { background: var(--brown-dark); }
+  .primary:disabled { opacity: .45; cursor: not-allowed; }
+  .ghost { background: transparent; color: var(--muted); padding: 6px 8px; font-size: 13px; font-weight: 500; }
+  .ghost:hover { color: var(--ink); }
+
+  .results { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  @media (max-width: 520px) { .results { grid-template-columns: repeat(2, 1fr); } }
+  .tile { background: var(--bg); border-radius: 12px; padding: 12px; }
+  .tile .label { font-size: 12px; color: var(--muted); }
+  .tile .value { font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; margin-top: 2px; }
+  .tile .sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .empty { color: var(--muted); font-size: 14px; text-align: center; padding: 28px 10px; }
+  .story { font-size: 14px; margin: 14px 0 0; padding: 10px 12px; border-left: 3px solid var(--brown); background: var(--bg); border-radius: 0 8px 8px 0; }
+
+  .chart { width: 100%; height: 160px; display: block; }
+
+  .table-wrap { max-height: 300px; overflow: auto; border: 1px solid var(--line); border-radius: 10px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+  th, td { padding: 7px 10px; text-align: right; white-space: nowrap; }
+  th:first-child, td:first-child { text-align: left; }
+  thead th { position: sticky; top: 0; background: var(--cream); font-weight: 600; font-size: 12px; color: var(--brown-dark); }
+  tbody tr:nth-child(even) { background: #fdfaf5; }
+
+  .overlay {
+    position: fixed; inset: 0; background: rgba(59,42,32,.45);
+    display: none; align-items: center; justify-content: center; padding: 20px; z-index: 10;
+  }
+  .overlay.show { display: flex; }
+  .modal {
+    background: #fff; border-radius: 18px; padding: 28px; max-width: 440px; width: 100%;
+    box-shadow: 0 20px 60px rgba(0,0,0,.25); text-align: center;
+  }
+  .modal h3 { margin: 0 0 6px; font-size: 22px; }
+  .modal .big { font-size: 40px; font-weight: 800; margin: 10px 0; font-variant-numeric: tabular-nums; }
+  .modal .rank { font-weight: 600; color: var(--brown); }
+  .modal .summary { text-align: left; margin: 18px 0; font-size: 14px; }
+  .modal ul { text-align: left; font-size: 14px; padding-left: 18px; color: var(--muted); }
+
+  /* ---------- Street scene ---------- */
+  .scene-card { padding: 12px; }
+  .scene-head { display: flex; justify-content: space-between; align-items: center; padding: 2px 6px 10px; font-size: 13px; }
+  .scene-head label { color: var(--muted); display: flex; align-items: center; gap: 6px; cursor: pointer; user-select: none; }
+  .scene-head input { accent-color: var(--brown); }
+  .scene {
+    position: relative; height: 250px; border-radius: 12px; overflow: hidden;
+    background: linear-gradient(#bfe3f7, #eaf6fd 75%);
+    transition: background .6s ease;
+  }
+  .scene[data-weather="cloudy"]   { background: linear-gradient(#c9d6df, #eef2f5 75%); }
+  .scene[data-weather="rainy"]    { background: linear-gradient(#8fa3b1, #d3dce2 75%); }
+  .scene[data-weather="chilly"]   { background: linear-gradient(#cfe0ee, #f3f8fc 75%); }
+  .scene[data-weather="festival"] { background: linear-gradient(#ffd9a8, #fff3df 75%); }
+
+  .sky-icon { position: absolute; top: 12px; left: 16px; font-size: 34px; }
+  .scene[data-weather="sunny"] .sky-icon { animation: spin 18s linear infinite; }
+  .scene[data-weather="cloudy"] .sky-icon,
+  .scene[data-weather="rainy"] .sky-icon { animation: drift 9s ease-in-out infinite alternate; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @keyframes drift { from { transform: translateX(0); } to { transform: translateX(40px); } }
+
+  .particles { position: absolute; inset: 0; pointer-events: none; z-index: 4; }
+  .drop { position: absolute; top: -20px; width: 2px; height: 14px; background: rgba(255,255,255,.75); border-radius: 2px; animation: fall linear infinite; }
+  .flake { position: absolute; top: -10px; width: 5px; height: 5px; background: #fff; border-radius: 50%; animation: fall linear infinite; opacity: .9; }
+  @keyframes fall { to { transform: translate(-30px, 260px); } }
+
+  .bunting { position: absolute; top: 0; left: 0; right: 0; height: 26px; display: flex; justify-content: space-around; z-index: 3; }
+  .flag { width: 0; height: 0; border-left: 9px solid transparent; border-right: 9px solid transparent; border-top: 16px solid; animation: flutter 1.2s ease-in-out infinite alternate; transform-origin: top; }
+  @keyframes flutter { from { transform: rotate(-6deg); } to { transform: rotate(6deg); } }
+
+  .sidewalk {
+    position: absolute; left: 0; right: 0; bottom: 0; height: 48px;
+    background: repeating-linear-gradient(90deg, #e3d6c4 0 58px, #d8c9b4 58px 60px);
+    border-top: 5px solid #c9b59b;
+  }
+  .shop { position: absolute; bottom: 48px; left: 50%; transform: translateX(-50%); width: 220px; z-index: 1; }
+  .shop-sign {
+    background: var(--brown); color: #fff; font-weight: 700; font-size: 13px; text-align: center;
+    padding: 6px 4px; border-radius: 8px 8px 0 0; letter-spacing: .02em;
+  }
+  .awning { height: 20px; background: repeating-linear-gradient(90deg, #d9775a 0 22px, #fff4e8 22px 44px); box-shadow: 0 3px 0 rgba(0,0,0,.08); }
+  .facade {
+    height: 112px; background: #f3dcc0; border: 2px solid #e2c49f; border-top: 0;
+    display: flex; align-items: flex-end; justify-content: space-between; padding: 0 16px;
+  }
+  .window {
+    width: 96px; height: 62px; margin-bottom: 24px; background: #e3f3fb; border: 4px solid var(--brown);
+    border-radius: 6px; display: flex; align-items: center; justify-content: center; font-size: 20px; letter-spacing: 2px;
+  }
+  .door { width: 50px; height: 86px; background: var(--brown); border-radius: 6px 6px 0 0; position: relative; }
+  .door::after { content: ""; position: absolute; right: 7px; top: 46px; width: 6px; height: 6px; border-radius: 50%; background: #f2c46b; }
+  .door-sign {
+    position: absolute; top: 14px; left: 50%; transform: translateX(-50%); background: #fff; color: var(--red);
+    font-size: 8px; font-weight: 800; padding: 2px 4px; border-radius: 3px; white-space: nowrap; letter-spacing: .04em;
+  }
+  .door-sign.open { color: var(--green); }
+  .stock {
+    position: absolute; bottom: 210px; left: 50%; transform: translateX(-50%); z-index: 3;
+    background: #fff; border: 1px solid var(--line); border-radius: 99px; padding: 3px 10px;
+    font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; box-shadow: var(--shadow); display: none;
+  }
+  .stock.out { color: var(--red); }
+  .hud {
+    position: absolute; top: 10px; right: 10px; z-index: 5; display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end;
+  }
+  .pill { background: rgba(255,255,255,.88); border-radius: 99px; padding: 3px 10px; font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+  .crowd { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+  .cust { position: absolute; left: 0; font-size: 30px; line-height: 1; will-change: transform, opacity; }
+  .cust .bob { display: inline-block; animation: bob .3s ease-in-out infinite alternate; }
+  .cust .bob.still { animation: none; }
+  .cust .body { display: inline-block; transform: scaleX(-1); }
+  .bubble {
+    position: absolute; bottom: 100%; left: 50%; font-size: 18px;
+    transform: translateX(-50%) scale(0); transition: transform .25s cubic-bezier(.3,1.7,.5,1);
+  }
+  .bubble.show { transform: translateX(-50%) scale(1); }
+  @keyframes bob { from { transform: translateY(0) rotate(-4deg); } to { transform: translateY(-4px) rotate(4deg); } }
+
+  .float {
+    position: absolute; z-index: 6; font-size: 12px; font-weight: 800; color: var(--green); pointer-events: none;
+    animation: floatUp 1s ease-out forwards; text-shadow: 0 1px 0 #fff;
+  }
+  @keyframes floatUp { from { transform: translate(-50%, 0); opacity: 1; } to { transform: translate(-50%, -38px); opacity: 0; } }
+
+  .scene-toast {
+    position: absolute; left: 50%; top: 44%; transform: translate(-50%, -50%) scale(.8); z-index: 7;
+    background: rgba(59,42,32,.88); color: #fff; padding: 8px 16px; border-radius: 99px; font-weight: 600; font-size: 14px;
+    opacity: 0; transition: opacity .25s, transform .25s; pointer-events: none; white-space: nowrap;
+  }
+  .scene-toast.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  .skip {
+    position: absolute; bottom: 8px; right: 8px; z-index: 8; display: none;
+    background: rgba(255,255,255,.92); color: var(--ink); font-size: 12px; padding: 6px 12px; border-radius: 99px;
+  }
+  .skip:hover { background: #fff; }
+
+  footer { text-align: center; color: var(--muted); font-size: 12px; margin-top: 28px; }
+
+  /* ---------- Responsive ---------- */
+  html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+  body { overflow-x: hidden; }
+  .wrap {
+    padding-left: max(20px, env(safe-area-inset-left));
+    padding-right: max(20px, env(safe-area-inset-right));
+    padding-bottom: max(48px, env(safe-area-inset-bottom));
+  }
+  .num input { font-size: 16px; }               /* stops iOS zoom-on-focus */
+  input[type=range] { min-height: 28px; min-width: 0; }
+  .primary { min-height: 46px; }
+  .ghost { min-height: 36px; }
+  .table-wrap { -webkit-overflow-scrolling: touch; }
+  .scene-toast { max-width: calc(100% - 24px); white-space: normal; text-align: center; }
+  .overlay { overflow-y: auto; }
+  .modal { max-height: calc(100vh - 40px); max-height: calc(100dvh - 40px); overflow-y: auto; }
+
+  /* Large desktops */
+  @media (min-width: 1400px) {
+    .wrap { max-width: 1240px; }
+    .grid { grid-template-columns: 420px minmax(0, 1fr); }
+  }
+  /* Small laptops / landscape tablets */
+  @media (max-width: 1024px) and (min-width: 861px) {
+    .grid { grid-template-columns: 340px minmax(0, 1fr); }
+  }
+  /* Tablets & phones: header stacks */
+  @media (max-width: 860px) {
+    header { flex-direction: column; align-items: stretch; }
+    .stats { display: grid; grid-template-columns: repeat(3, 1fr); }
+    .stat { min-width: 0; }
+  }
+  /* Phones */
+  @media (max-width: 600px) {
+    .wrap { padding-top: 16px; padding-left: max(14px, env(safe-area-inset-left)); padding-right: max(14px, env(safe-area-inset-right)); }
+    h1 { font-size: 20px; }
+    .stats { gap: 8px; }
+    .stat { padding: 8px 10px; }
+    .stat .value { font-size: 16px; white-space: nowrap; }
+    .stars { letter-spacing: 0; }
+    .card { padding: 16px; border-radius: 14px; }
+    .grid { gap: 14px; }
+    .card + .card { margin-top: 14px; }
+    .scene-card { padding: 10px; }
+    .scene { height: 280px; }
+    .sky-icon { font-size: 26px; top: 10px; left: 12px; }
+    .hud { left: 50px; }
+    .pill { font-size: 11px; padding: 2px 8px; }
+    .modal { padding: 22px 18px; border-radius: 16px; }
+    .modal .big { font-size: 34px; }
+    .overlay { padding: 12px; }
+    .chart { height: 140px; }
+  }
+  /* Small phones */
+  @media (max-width: 380px) {
+    .logo { transform: scale(.85); }
+    .stat .label { font-size: 10px; }
+    .stat .value { font-size: 14px; }
+    .num { width: 92px; }
+    .results { gap: 8px; }
+    .tile { padding: 10px; }
+    .tile .value { font-size: 17px; }
+    .shop { transform: translateX(-50%) scale(.9); transform-origin: bottom center; }
+    .card h2 { flex-wrap: wrap; gap: 4px; }
+  }
+  /* Landscape phones: keep the scene from eating the screen */
+  @media (max-height: 500px) and (orientation: landscape) {
+    .scene { height: 240px; }
+    .modal .big { font-size: 30px; margin: 6px 0; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="brand">
+      <div class="logo" aria-hidden="true">
+        <i style="top:12px;left:14px"></i><i style="top:24px;left:28px"></i>
+        <i style="top:30px;left:12px"></i><i style="top:14px;left:30px"></i>
+      </div>
+      <div>
+        <h1>Cookie Shop</h1>
+        <p class="subtitle">Run your own cookie shop for 30 days. Bake smart, price right, grow your cash.</p>
+      </div>
+    </div>
+    <div class="stats">
+      <div class="stat"><div class="label">Day</div><div class="value" id="sDay">1 / 30</div></div>
+      <div class="stat"><div class="label">Cash</div><div class="value" id="sCash">$100.00</div></div>
+      <div class="stat"><div class="label">Reputation</div><div class="value stars" id="sRep"></div></div>
+    </div>
+  </header>
+
+  <div class="progress"><div id="progress"></div></div>
+
+  <div class="grid">
+    <!-- Plan -->
+    <section class="card" id="planCard">
+      <h2><span>Plan for Day <span id="planDay">1</span></span> <small>Rent $<span id="rentLabel"></span>/day</small></h2>
+
+      <div class="forecast">
+        <div class="icon" id="wIcon">☀️</div>
+        <div>
+          <div class="title" id="wTitle">Sunny</div>
+          <div class="note" id="wNote"></div>
+        </div>
+      </div>
+
+      <div class="field">
+        <div class="field-head">
+          <label for="bakeNum">Cookies to bake</label>
+          <span class="hint">$<span id="costEach"></span> each in ingredients</span>
+        </div>
+        <div class="input-row">
+          <input type="range" id="bakeRange" min="0" max="200" step="1">
+          <div class="num"><input type="number" id="bakeNum" min="0" step="1" inputmode="numeric"></div>
+        </div>
+      </div>
+
+      <div class="field">
+        <div class="field-head">
+          <label for="priceNum">Price per cookie</label>
+          <span class="hint">Lower price, more buyers</span>
+        </div>
+        <div class="input-row">
+          <input type="range" id="priceRange" min="0.25" max="5" step="0.05">
+          <div class="num"><span>$</span><input type="number" id="priceNum" min="0.25" max="10" step="0.05" inputmode="decimal"></div>
+        </div>
+      </div>
+
+      <div class="field">
+        <div class="field-head">
+          <label for="adNum">Advertising</label>
+          <span class="hint">Brings in more customers</span>
+        </div>
+        <div class="input-row">
+          <input type="range" id="adRange" min="0" max="100" step="1">
+          <div class="num"><span>$</span><input type="number" id="adNum" min="0" step="1" inputmode="numeric"></div>
+        </div>
+      </div>
+
+      <div class="budget">
+        <div class="row"><span class="muted">Ingredients</span><span id="bIng">$0.00</span></div>
+        <div class="row"><span class="muted">Advertising</span><span id="bAd">$0.00</span></div>
+        <div class="row"><span class="muted">Rent</span><span id="bRent">$0.00</span></div>
+        <div class="row total"><span>Today's costs</span><span id="bTotal">$0.00</span></div>
+        <div class="row"><span class="muted">Cash left before sales</span><span id="bLeft">$0.00</span></div>
+      </div>
+
+      <p class="warn" id="warn"></p>
+      <button class="primary" id="openBtn">Open the shop for Day 1</button>
+    </section>
+
+    <!-- Results -->
+    <div>
+      <section class="card scene-card">
+        <div class="scene-head">
+          <strong>Main Street</strong>
+          <label><input type="checkbox" id="animToggle" checked> Animate each day</label>
+        </div>
+        <div class="scene" id="scene" data-weather="sunny">
+          <div class="sky-icon" id="skyIcon">☀️</div>
+          <div class="bunting" id="bunting"></div>
+          <div class="hud" id="hud"></div>
+          <div class="shop">
+            <div class="shop-sign">The Cookie Shop</div>
+            <div class="awning"></div>
+            <div class="facade">
+              <div class="window">🍪🥛🍪</div>
+              <div class="door" id="door"><div class="door-sign" id="doorSign">CLOSED</div></div>
+            </div>
+          </div>
+          <div class="stock" id="stock"></div>
+          <div class="sidewalk"></div>
+          <div class="crowd" id="crowd"></div>
+          <div class="particles" id="particles"></div>
+          <div class="scene-toast" id="sceneToast"></div>
+          <button class="skip" id="skipBtn">Skip ⏭</button>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>End of day report <small id="reportDay"></small></h2>
+        <div id="reportBody"><div class="empty">Set up your first day and open the shop. Your results will appear here.</div></div>
+      </section>
+
+      <section class="card">
+        <h2>Cash over time <small>Starting cash: $100</small></h2>
+        <svg class="chart" id="chart" viewBox="0 0 600 160" role="img" aria-label="Cash over time"></svg>
+      </section>
+
+      <section class="card">
+        <h2>Daily history <button class="ghost" id="restartBtn" title="Start a new game">Restart game</button></h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Day</th><th>Weather</th><th>Baked</th><th>Price</th><th>Ads</th><th>Sold</th><th>Revenue</th><th>Expenses</th><th>Profit</th><th>Cash</th></tr>
+            </thead>
+            <tbody id="history"><tr><td colspan="10" class="muted" style="text-align:left;padding:16px"><span style="position:sticky;left:16px">No days played yet.</span></td></tr></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <footer>Tip: unsold cookies go stale overnight, and running out disappoints customers. Watch the weather.</footer>
+</div>
+
+<div class="overlay" id="overlay">
+  <div class="modal" id="modal"></div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  // ---------- Game settings ----------
+  const START_CASH = 100;
+  const TOTAL_DAYS = 30;
+  const RENT = 8;
+
+  const WEATHER = [
+    { key: "sunny",    name: "Sunny",            icon: "☀️", mult: 1.15, weight: 30, note: "People are out strolling. Busy day expected." },
+    { key: "cloudy",   name: "Cloudy",           icon: "⛅", mult: 1.00, weight: 30, note: "An ordinary day on the high street." },
+    { key: "chilly",   name: "Chilly",           icon: "🧣", mult: 1.10, weight: 15, note: "Cold weather makes warm cookies tempting." },
+    { key: "rainy",    name: "Rainy",            icon: "🌧️", mult: 0.65, weight: 20, note: "Fewer people out. Bake carefully." },
+    { key: "festival", name: "Street festival!", icon: "🎉", mult: 1.70, weight: 5,  note: "Big crowds in town. A chance to sell a lot." }
+  ];
+
+  // ---------- State ----------
+  let state;
+
+  function newGame() {
+    state = {
+      day: 1,
+      cash: START_CASH,
+      reputation: 1.0,       // 0.6 – 1.6
+      history: [],
+      today: rollDay(1),
+      last: { bake: 40, price: 1.5, ad: 5 },
+      over: false,
+      busy: false
+    };
+  }
+
+  function rollDay(day) {
+    const total = WEATHER.reduce((s, w) => s + w.weight, 0);
+    let r = Math.random() * total, weather = WEATHER[0];
+    for (const w of WEATHER) { if ((r -= w.weight) < 0) { weather = w; break; } }
+    const cost = round2(0.40 + Math.random() * 0.20); // ingredient cost per cookie: $0.40–$0.60
+    return { weather, cost };
+  }
+
+  // ---------- Demand model ----------
+  function simulate(bake, price, ad) {
+    const t = state.today;
+    const baseCustomers = 30 + state.day * 0.6;            // word of mouth grows over the month
+    const adCustomers = 9 * Math.sqrt(ad);                 // diminishing returns on ads
+    const potential = (baseCustomers + adCustomers) * t.weather.mult * state.reputation;
+
+    let priceFactor;
+    if (price <= 1) priceFactor = 1 + (1 - price) * 0.6;   // bargain prices pull in extra buyers
+    else priceFactor = Math.exp(-1.1 * (price - 1));       // each extra dollar scares off buyers
+
+    const noise = 0.85 + Math.random() * 0.30;
+    const demand = Math.max(0, Math.round(potential * priceFactor * noise));
+    const sold = Math.min(demand, bake);
+    const unmet = demand - sold;
+    const wasted = bake - sold;
+
+    const ingredients = round2(bake * t.cost);
+    const revenue = round2(sold * price);
+    const expenses = round2(ingredients + ad + RENT);
+    const profit = round2(revenue - expenses);
+
+    // Reputation: fair prices and full shelves build it; gouging and sell-outs hurt it.
+    let repChange = 0;
+    if (price <= 1.25) repChange += 0.04;
+    else if (price <= 2) repChange += 0.015;
+    else if (price > 3) repChange -= 0.06;
+    else if (price > 2.5) repChange -= 0.03;
+    if (demand > 0 && unmet / demand > 0.3) repChange -= 0.04;
+    else if (demand > 0 && unmet === 0 && sold > 0) repChange += 0.01;
+    const newRep = clamp(state.reputation + repChange, 0.6, 1.6);
+
+    return { demand, sold, unmet, wasted, ingredients, revenue, expenses, profit, newRep, repChange };
+  }
+
+  // ---------- DOM ----------
+  const $ = (id) => document.getElementById(id);
+  const el = {
+    bakeRange: $("bakeRange"), bakeNum: $("bakeNum"),
+    priceRange: $("priceRange"), priceNum: $("priceNum"),
+    adRange: $("adRange"), adNum: $("adNum"),
+    openBtn: $("openBtn"), warn: $("warn")
+  };
+
+  function link(range, num, decimals) {
+    range.addEventListener("input", () => { num.value = (+range.value).toFixed(decimals); updatePlan(); });
+    num.addEventListener("input", () => { range.value = num.value; updatePlan(); });
+    num.addEventListener("keydown", (e) => { if (e.key === "Enter") openShop(); });
+  }
+  link(el.bakeRange, el.bakeNum, 0);
+  link(el.priceRange, el.priceNum, 2);
+  link(el.adRange, el.adNum, 0);
+  el.openBtn.addEventListener("click", openShop);
+  $("restartBtn").addEventListener("click", () => {
+    if (state.busy) return;
+    if (state.history.length === 0 || confirmRestart()) { newGame(); renderAll(true); }
+  });
+
+  function confirmRestart() {
+    // Inline confirmation via the modal (avoids blocking browser dialogs)
+    showModal(`
+      <h3>Start over?</h3>
+      <p class="muted">Your current shop's progress will be lost.</p>
+      <div style="display:flex;gap:10px;margin-top:18px">
+        <button class="primary" style="background:#eee;color:#3b2a20" id="mCancel">Keep playing</button>
+        <button class="primary" id="mOk">Restart</button>
+      </div>`);
+    $("mCancel").onclick = hideModal;
+    $("mOk").onclick = () => { hideModal(); newGame(); renderAll(true); };
+    return false;
+  }
+
+  function readInputs() {
+    const bake = Math.max(0, Math.floor(+el.bakeNum.value || 0));
+    const price = Math.max(0, round2(+el.priceNum.value || 0));
+    const ad = Math.max(0, Math.floor(+el.adNum.value || 0));
+    return { bake, price, ad };
+  }
+
+  function validate({ bake, price, ad }) {
+    const cost = bake * state.today.cost + ad + RENT;
+    if (price < 0.25) return "Price must be at least $0.25.";
+    if (price > 10) return "Nobody will pay more than $10 for a cookie.";
+    if (cost > state.cash + 1e-9) return `You can't afford that. Today's costs come to ${money(cost)} but you have ${money(state.cash)}.`;
+    return "";
+  }
+
+  function updatePlan() {
+    const inp = readInputs();
+    const ing = inp.bake * state.today.cost;
+    const total = ing + inp.ad + RENT;
+    $("bIng").textContent = money(ing);
+    $("bAd").textContent = money(inp.ad);
+    $("bRent").textContent = money(RENT);
+    $("bTotal").textContent = money(total);
+    const left = state.cash - total;
+    $("bLeft").textContent = money(left);
+    $("bLeft").className = left < 0 ? "neg" : "";
+    const err = state.over ? "" : validate(inp);
+    el.warn.textContent = err;
+    el.openBtn.disabled = !!err || state.over || state.busy;
+  }
+
+  function openShop() {
+    if (state.over || state.busy) return;
+    const inp = readInputs();
+    if (validate(inp)) { updatePlan(); return; }
+
+    const r = simulate(inp.bake, inp.price, inp.ad);
+    const entry = {
+      day: state.day, weather: state.today.weather, cost: state.today.cost,
+      bake: inp.bake, price: inp.price, ad: inp.ad, ...r, cash: round2(state.cash + r.profit)
+    };
+
+    // Play the day on the street, then apply the results
+    state.busy = true;
+    setPlanEnabled(false);
+    el.openBtn.textContent = "Serving customers…";
+    playDay(entry).then(() => {
+      state.busy = false;
+      setPlanEnabled(true);
+      commitDay(entry, inp);
+    });
+  }
+
+  function setPlanEnabled(on) {
+    [el.bakeRange, el.bakeNum, el.priceRange, el.priceNum, el.adRange, el.adNum].forEach(i => i.disabled = !on);
+    if (!on) el.openBtn.disabled = true;
+  }
+
+  function commitDay(entry, inp) {
+    const r = entry;
+    state.cash = entry.cash;
+    state.reputation = r.newRep;
+    state.history.push(entry);
+    state.last = { bake: inp.bake, price: inp.price, ad: inp.ad };
+
+    if (state.day >= TOTAL_DAYS) {
+      state.over = true;
+      renderAll();
+      endGame("complete");
+      return;
+    }
+    state.day += 1;
+    state.today = rollDay(state.day);
+
+    // Bankrupt if the shop can't even pay tomorrow's rent
+    if (state.cash < RENT) {
+      state.over = true;
+      renderAll();
+      endGame("bankrupt");
+      return;
+    }
+    renderAll();
+  }
+
+  // ---------- Rendering ----------
+  function renderAll(resetInputs) {
+    const shownDay = state.over ? Math.min(state.day, TOTAL_DAYS) : state.day;
+    $("sDay").textContent = `${shownDay} / ${TOTAL_DAYS}`;
+    $("sCash").textContent = money(state.cash);
+    $("sRep").innerHTML = stars(state.reputation);
+    $("progress").style.width = (state.history.length / TOTAL_DAYS * 100) + "%";
+
+    $("planDay").textContent = state.day;
+    $("rentLabel").textContent = RENT;
+    $("costEach").textContent = state.today.cost.toFixed(2);
+    $("wIcon").textContent = state.today.weather.icon;
+    $("wTitle").textContent = state.today.weather.name;
+    $("wNote").textContent = state.today.weather.note;
+    el.openBtn.textContent = state.over ? "Game over" : `Open the shop for Day ${state.day}`;
+
+    // Slider limits adapt to what you can afford
+    const maxBake = Math.max(0, Math.floor((state.cash - RENT) / state.today.cost));
+    el.bakeRange.max = Math.max(10, maxBake);
+    el.adRange.max = Math.max(10, Math.min(200, Math.floor(state.cash - RENT)));
+
+    const src = resetInputs ? { bake: 40, price: 1.5, ad: 5 } : state.last;
+    const bake = Math.min(src.bake, maxBake);
+    setVal(el.bakeRange, el.bakeNum, bake, 0);
+    setVal(el.priceRange, el.priceNum, src.price, 2);
+    const affordableAd = Math.max(0, Math.floor(state.cash - RENT - bake * state.today.cost));
+    setVal(el.adRange, el.adNum, Math.min(src.ad, affordableAd), 0);
+
+    renderReport();
+    renderHistory();
+    renderChart();
+    resetScene(state.today.weather);
+    updatePlan();
+  }
+
+  // ---------- Street scene animation ----------
+  const scene = $("scene"), crowd = $("crowd"), hud = $("hud"), stockEl = $("stock"),
+        doorSign = $("doorSign"), toastEl = $("sceneToast"), skipBtn = $("skipBtn"), animToggle = $("animToggle");
+  const WALKERS = ["🚶", "🚶‍♀️", "🚶‍♂️", "🚶🏽", "🚶🏾‍♀️", "🚶🏻‍♂️", "🚶🏿‍♀️", "🚶🏼", "🚶🏽‍♂️", "🚶🏻‍♀️"];
+  const MAX_SPRITES = 36;
+  const reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let currentRun = null;
+  let sceneWeatherKey = null;
+
+  try { if (localStorage.getItem("cookieShopAnimate") === "off") animToggle.checked = false; } catch (e) {}
+  animToggle.addEventListener("change", () => {
+    try { localStorage.setItem("cookieShopAnimate", animToggle.checked ? "on" : "off"); } catch (e) {}
+  });
+  skipBtn.addEventListener("click", () => currentRun && currentRun.skip());
+
+  function setSceneWeather(w) {
+    if (sceneWeatherKey === w.key) return;
+    sceneWeatherKey = w.key;
+    scene.dataset.weather = w.key;
+    $("skyIcon").textContent = { sunny: "☀️", cloudy: "☁️", rainy: "🌧️", chilly: "🌥️", festival: "🎈" }[w.key];
+
+    const parts = $("particles");
+    parts.innerHTML = "";
+    if (w.key === "rainy" || w.key === "chilly") {
+      const n = w.key === "rainy" ? 45 : 22;
+      for (let i = 0; i < n; i++) {
+        const d = document.createElement("div");
+        d.className = w.key === "rainy" ? "drop" : "flake";
+        d.style.left = (Math.random() * 110) + "%";
+        d.style.animationDuration = (w.key === "rainy" ? 0.5 + Math.random() * 0.4 : 3 + Math.random() * 3) + "s";
+        d.style.animationDelay = (-Math.random() * 4) + "s";
+        parts.appendChild(d);
+      }
+    }
+    const bunting = $("bunting");
+    bunting.innerHTML = "";
+    if (w.key === "festival") {
+      const colors = ["#c2453d", "#e0a43b", "#2f8a57", "#3b7dd8", "#a14fc4"];
+      for (let i = 0; i < 18; i++) {
+        const f = document.createElement("div");
+        f.className = "flag";
+        f.style.borderTopColor = colors[i % colors.length];
+        f.style.animationDelay = (i * 0.1) + "s";
+        bunting.appendChild(f);
+      }
+    }
+  }
+
+  function resetScene(weather) {
+    setSceneWeather(weather);
+    crowd.innerHTML = "";
+    doorSign.textContent = "CLOSED";
+    doorSign.className = "door-sign";
+    stockEl.style.display = "none";
+    toastEl.classList.remove("show");
+    skipBtn.style.display = "none";
+    hud.innerHTML = state.over ? "" : `<span class="pill">Day ${state.day} · planning</span>`;
+  }
+
+  function toast(text, ms) {
+    toastEl.textContent = text;
+    toastEl.classList.add("show");
+    if (ms) setTimeout(() => toastEl.classList.remove("show"), ms);
+  }
+
+  function setHud(customers, sold, revenue) {
+    hud.innerHTML = `<span class="pill">👥 ${customers}</span><span class="pill">🍪 ${sold} sold</span><span class="pill">💵 ${money(revenue)}</span>`;
+  }
+
+  function setStock(n) {
+    stockEl.style.display = "block";
+    stockEl.textContent = n > 0 ? `🍪 ${n} left` : "Sold out!";
+    stockEl.classList.toggle("out", n <= 0);
+    if (n <= 0) { doorSign.textContent = "SOLD OUT"; doorSign.className = "door-sign"; }
+  }
+
+  // Split a total into n near-equal integer parts
+  function split(total, n) {
+    const out = [];
+    for (let i = 0; i < n; i++) out.push(Math.floor(total / n) + (i < total % n ? 1 : 0));
+    return out;
+  }
+
+  function playDay(h) {
+    return new Promise((resolve) => {
+      const run = { timers: [], done: false };
+      currentRun = run;
+      const later = (fn, ms) => run.timers.push(setTimeout(fn, ms));
+      const wait = (ms) => new Promise(r => later(r, ms));
+
+      let customers = 0, sold = 0, stock = h.bake;
+
+      const finish = () => {
+        if (run.done) return;
+        run.done = true;
+        run.timers.forEach(clearTimeout);
+        crowd.getAnimations({ subtree: true }).forEach(a => a.cancel());
+        crowd.innerHTML = "";
+        skipBtn.style.display = "none";
+        setHud(h.demand, h.sold, h.revenue);
+        setStock(h.bake - h.sold);
+        toast(h.wasted > 0 ? `Closing time! ${h.wasted} cookies left over` : "Closing time! 🌙");
+        setTimeout(() => { toastEl.classList.remove("show"); resolve(); }, 900);
+      };
+      run.skip = finish;
+
+      // Set the stage
+      setSceneWeather(h.weather);
+      crowd.innerHTML = "";
+      doorSign.textContent = "OPEN";
+      doorSign.className = "door-sign open";
+      setHud(0, 0, 0);
+      setStock(h.bake);
+      if (h.bake === 0) { doorSign.textContent = "SOLD OUT"; doorSign.className = "door-sign"; }
+
+      if (!animToggle.checked || reduceMotion) { finish(); return; }
+
+      skipBtn.style.display = "block";
+      toast(`Day ${h.day}: open for business!`, 1100);
+
+      // How many walkers to draw: one per customer, scaled down on busy days
+      const scale = Math.max(1, h.demand / MAX_SPRITES);
+      const nBuy = h.sold > 0 ? Math.max(1, Math.round(h.sold / scale)) : 0;
+      const nSad = h.unmet > 0 ? Math.max(1, Math.round(h.unmet / scale)) : 0;
+      const queue = [
+        ...split(h.sold, nBuy).map(q => ({ buy: true, qty: q })),
+        ...split(h.unmet, nSad).map(q => ({ buy: false, qty: q }))
+      ];
+
+      if (queue.length === 0) {
+        toast("A quiet day… nobody came in 🍃");
+        later(finish, 1800);
+        return;
+      }
+
+      const W = scene.clientWidth;
+      const sRect = scene.getBoundingClientRect(), dRect = $("door").getBoundingClientRect();
+      const doorX = dRect.left - sRect.left + dRect.width / 2 - 15;
+      const exitX = W + 40;
+      const startX = -45;
+      const spawnWindow = Math.min(3200, Math.max(1000, queue.length * 200));
+      const gap = spawnWindow / queue.length;
+      let remaining = queue.length;
+
+      const oneDone = () => { if (--remaining === 0) later(finish, 250); };
+
+      let lastPop = 0, pending = 0;
+      const popMoney = (amount) => {
+        pending += amount;
+        const now = performance.now();
+        if (now - lastPop < 350) return;     // group rapid sales into one label
+        lastPop = now;
+        amount = pending; pending = 0;
+        const f = document.createElement("div");
+        f.className = "float";
+        f.textContent = "+" + money(amount);
+        f.style.left = (doorX + 15 + (Math.random() * 30 - 15)) + "px";
+        f.style.bottom = "150px";
+        scene.appendChild(f);
+        setTimeout(() => f.remove(), 1000);
+      };
+
+      async function walker(spec, i) {
+        const c = document.createElement("div");
+        c.className = "cust";
+        const lane = 6 + Math.floor(Math.random() * 14);   // a little depth variation
+        c.style.bottom = lane + "px";
+        c.style.zIndex = 30 - lane;
+        c.style.fontSize = (34 + (20 - lane) * 0.4) + "px";
+        c.innerHTML = `<span class="bob"><span class="body">${WALKERS[i % WALKERS.length]}</span></span><span class="bubble"></span>`;
+        c.style.transform = `translateX(${startX}px)`;
+        crowd.appendChild(c);
+        const bob = c.querySelector(".bob"), bubble = c.querySelector(".bubble");
+        const speed = 0.24 + Math.random() * 0.08;          // px per ms
+        const tIn = (doorX - startX) / speed, tOut = (exitX - doorX) / speed;
+
+        try {
+          await c.animate([{ transform: `translateX(${startX}px)` }, { transform: `translateX(${doorX}px)` }],
+                          { duration: tIn, fill: "forwards" }).finished;
+          if (run.done) return;
+
+          if (spec.buy) {
+            // Step inside, buy, come back out with a cookie
+            await c.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 180, fill: "forwards" }).finished;
+            customers += spec.qty; sold += spec.qty; stock -= spec.qty;
+            setHud(customers, sold, sold * h.price);
+            setStock(stock);
+            popMoney(spec.qty * h.price);
+            await wait(320);
+            if (run.done) return;
+            bubble.textContent = "🍪";
+            await c.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 180, fill: "forwards" }).finished;
+            bubble.classList.add("show");
+          } else {
+            // Sold out: a sad face and keep walking
+            customers += spec.qty;
+            setHud(customers, sold, sold * h.price);
+            setStock(0);
+            bob.classList.add("still");
+            bubble.textContent = Math.random() < 0.5 ? "😞" : "💔";
+            bubble.classList.add("show");
+            await wait(380);
+            if (run.done) return;
+            bob.classList.remove("still");
+          }
+
+          await c.animate([{ transform: `translateX(${doorX}px)` }, { transform: `translateX(${exitX}px)` }],
+                          { duration: tOut, fill: "forwards" }).finished;
+          c.remove();
+          oneDone();
+        } catch (e) { /* animation cancelled by Skip */ }
+      }
+
+      queue.forEach((spec, i) => later(() => walker(spec, i), 400 + i * gap));
+    });
+  }
+
+  function setVal(range, num, v, d) { range.value = v; num.value = (+v).toFixed(d); }
+
+  function renderReport() {
+    const h = state.history[state.history.length - 1];
+    if (!h) {
+      $("reportDay").textContent = "";
+      $("reportBody").innerHTML = `<div class="empty">Set up your first day and open the shop. Your results will appear here.</div>`;
+      return;
+    }
+    $("reportDay").textContent = `Day ${h.day} · ${h.weather.icon} ${h.weather.name}`;
+    const pc = h.profit >= 0 ? "pos" : "neg";
+    $("reportBody").innerHTML = `
+      <div class="results">
+        <div class="tile"><div class="label">Cookies sold</div><div class="value">${h.sold} <span class="muted" style="font-size:14px;font-weight:500">/ ${h.bake}</span></div>
+          <div class="sub">${h.wasted > 0 ? h.wasted + " went stale" : "Sold out!"}</div></div>
+        <div class="tile"><div class="label">Revenue</div><div class="value">${money(h.revenue)}</div>
+          <div class="sub">${h.sold} × ${money(h.price)}</div></div>
+        <div class="tile"><div class="label">Expenses</div><div class="value">${money(h.expenses)}</div>
+          <div class="sub">Ingr. ${money(h.ingredients)} · Ads ${money(h.ad)} · Rent ${money(RENT)}</div></div>
+        <div class="tile"><div class="label">Profit</div><div class="value ${pc}">${signedMoney(h.profit)}</div>
+          <div class="sub">${h.revenue > 0 ? Math.round(h.profit / h.revenue * 100) + "% margin" : "No sales"}</div></div>
+        <div class="tile"><div class="label">Remaining cash</div><div class="value">${money(h.cash)}</div>
+          <div class="sub">${signedMoney(h.cash - START_CASH)} vs. start</div></div>
+        <div class="tile"><div class="label">Customers</div><div class="value">${h.demand}</div>
+          <div class="sub">${h.unmet > 0 ? h.unmet + " left empty-handed" : "Everyone was served"}</div></div>
+      </div>
+      <p class="story">${story(h)}</p>`;
+  }
+
+  function story(h) {
+    const bits = [];
+    if (h.unmet > 0 && h.unmet / Math.max(1, h.demand) > 0.3) bits.push(`You ran out early and ${h.unmet} customers walked away. Bake more next time, or charge a bit more.`);
+    else if (h.unmet > 0) bits.push(`You sold out with a few customers still waiting. Nicely judged.`);
+    if (h.wasted > 0 && h.wasted / Math.max(1, h.bake) > 0.35) bits.push(`${h.wasted} cookies went stale, costing ${money(h.wasted * h.cost)} in ingredients.`);
+    if (h.price > 3) bits.push(`Customers grumbled about the high price. Your reputation took a hit.`);
+    else if (h.price <= 1.25) bits.push(`People loved the bargain price, and word is spreading.`);
+    if (h.ad >= 40) bits.push(`Heavy advertising has diminishing returns. Check that it's paying for itself.`);
+    if (!bits.length) bits.push(h.profit >= 0 ? `A steady day at the shop. Keep it up!` : `A tough day. Try adjusting your price or batch size.`);
+    return bits.join(" ");
+  }
+
+  function renderHistory() {
+    const tb = $("history");
+    if (!state.history.length) {
+      tb.innerHTML = `<tr><td colspan="10" class="muted" style="text-align:left;padding:16px"><span style="position:sticky;left:16px">No days played yet.</span></td></tr>`;
+      return;
+    }
+    tb.innerHTML = state.history.slice().reverse().map(h => `
+      <tr>
+        <td>${h.day}</td><td>${h.weather.icon}</td><td>${h.bake}</td><td>${money(h.price)}</td><td>${money(h.ad)}</td>
+        <td>${h.sold}</td><td>${money(h.revenue)}</td><td>${money(h.expenses)}</td>
+        <td class="${h.profit >= 0 ? "pos" : "neg"}">${signedMoney(h.profit)}</td><td><strong>${money(h.cash)}</strong></td>
+      </tr>`).join("");
+  }
+
+  function renderChart() {
+    const svg = $("chart");
+    // Draw at the real pixel size so text and lines never get stretched
+    const W = Math.max(240, Math.round(svg.clientWidth || 600));
+    const H = Math.max(120, Math.round(svg.clientHeight || 160));
+    svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+    const P = { l: 44, r: 10, t: 12, b: 22 };
+    const pts = [START_CASH, ...state.history.map(h => h.cash)];
+    const maxV = Math.max(150, ...pts) * 1.08;
+    const minV = Math.min(0, ...pts);
+    const x = (i) => P.l + (i / TOTAL_DAYS) * (W - P.l - P.r);
+    const y = (v) => P.t + (1 - (v - minV) / (maxV - minV)) * (H - P.t - P.b);
+
+    let g = "";
+    const ticks = 4;
+    for (let i = 0; i <= ticks; i++) {
+      const v = minV + (maxV - minV) * i / ticks;
+      g += `<line x1="${P.l}" x2="${W - P.r}" y1="${y(v)}" y2="${y(v)}" stroke="#f0e7da" stroke-width="1"/>`;
+      g += `<text x="${P.l - 6}" y="${y(v) + 4}" text-anchor="end" font-size="10" fill="#8a7566">$${Math.round(v)}</text>`;
+    }
+    [1, 10, 20, 30].forEach(d => {
+      g += `<text x="${x(d)}" y="${H - 6}" text-anchor="${d === 30 ? "end" : d === 1 ? "start" : "middle"}" font-size="10" fill="#8a7566">Day ${d}</text>`;
+    });
+    g += `<line x1="${P.l}" x2="${W - P.r}" y1="${y(START_CASH)}" y2="${y(START_CASH)}" stroke="#c9b8a4" stroke-dasharray="4 4"/>`;
+
+    if (pts.length > 1) {
+      const line = pts.map((v, i) => `${x(i)},${y(v)}`).join(" ");
+      const area = `${x(0)},${y(minV)} ${line} ${x(pts.length - 1)},${y(minV)}`;
+      g += `<polygon points="${area}" fill="rgba(139,90,60,.10)"/>`;
+      g += `<polyline points="${line}" fill="none" stroke="#8b5a3c" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>`;
+      const li = pts.length - 1;
+      g += `<circle cx="${x(li)}" cy="${y(pts[li])}" r="4" fill="#8b5a3c"/>`;
+    } else {
+      g += `<text x="${(P.l + W - P.r) / 2}" y="${P.t + 4 + (H - P.t - P.b) * 0.125}" text-anchor="middle" font-size="12" fill="#8a7566">Your cash line will appear after Day 1</text>`;
+    }
+    svg.innerHTML = g;
+  }
+
+  // ---------- End of game ----------
+  function endGame(reason) {
+    const H = state.history;
+    const totalSold = H.reduce((s, h) => s + h.sold, 0);
+    const totalRev = H.reduce((s, h) => s + h.revenue, 0);
+    const totalProfit = state.cash - START_CASH;
+    const best = H.reduce((a, h) => (h.profit > a.profit ? h : a), H[0]);
+    const rank = rankFor(state.cash);
+
+    let bestScore = null, isRecord = false;
+    if (reason === "complete") {
+      try {
+        bestScore = parseFloat(localStorage.getItem("cookieShopBest"));
+        if (isNaN(bestScore) || state.cash > bestScore) { localStorage.setItem("cookieShopBest", state.cash); isRecord = !isNaN(bestScore); bestScore = state.cash; }
+      } catch (e) { bestScore = null; }
+    }
+
+    showModal(`
+      <h3>${reason === "bankrupt" ? "🥲 Out of dough!" : "🍪 30 days complete!"}</h3>
+      <p class="muted">${reason === "bankrupt"
+        ? `On day ${state.day} you couldn't cover the ${money(RENT)} rent, so the shop had to close.`
+        : `Your shop made it through the month.`}</p>
+      <div class="big ${totalProfit >= 0 ? "pos" : "neg"}">${money(state.cash)}</div>
+      <div class="rank">${reason === "bankrupt" ? "Better luck next batch" : rank}</div>
+      <div class="summary">
+        <div class="row"><span class="muted">Total profit</span><span class="${totalProfit >= 0 ? "pos" : "neg"}">${signedMoney(totalProfit)}</span></div>
+        <div class="row"><span class="muted">Cookies sold</span><span>${totalSold.toLocaleString()}</span></div>
+        <div class="row"><span class="muted">Total revenue</span><span>${money(totalRev)}</span></div>
+        <div class="row"><span class="muted">Best day</span><span>Day ${best.day} (${signedMoney(best.profit)})</span></div>
+        <div class="row"><span class="muted">Final reputation</span><span class="stars">${stars(state.reputation)}</span></div>
+        ${bestScore !== null ? `<div class="row"><span class="muted">Your best finish</span><span>${money(bestScore)}${isRecord ? " 🏆 New record!" : ""}</span></div>` : ""}
+      </div>
+      <button class="primary" id="playAgain">Play again</button>`);
+    $("playAgain").onclick = () => { hideModal(); newGame(); renderAll(true); };
+  }
+
+  function rankFor(cash) {
+    if (cash >= 1500) return "🏆 Cookie Tycoon";
+    if (cash >= 900)  return "⭐ Master Baker";
+    if (cash >= 500)  return "👩‍🍳 Neighborhood Favorite";
+    if (cash >= 250)  return "🧁 Promising Baker";
+    if (cash >= 100)  return "🥄 Breaking Even";
+    return "🫠 Crumbled a little";
+  }
+
+  function showModal(html) { $("modal").innerHTML = html; $("overlay").classList.add("show"); }
+  function hideModal() { $("overlay").classList.remove("show"); }
+
+  // ---------- Helpers ----------
+  function round2(n) { return Math.round(n * 100) / 100; }
+  function clamp(n, a, b) { return Math.min(b, Math.max(a, n)); }
+  function money(n) { return (n < 0 ? "-$" : "$") + Math.abs(n).toFixed(2); }
+  function signedMoney(n) { return (n >= 0 ? "+$" : "-$") + Math.abs(n).toFixed(2); }
+  function stars(rep) {
+    const n = clamp(Math.round(1 + (rep - 0.6) / 1.0 * 4), 1, 5);
+    return "★".repeat(n) + `<span class="off">${"★".repeat(5 - n)}</span>`;
+  }
+
+  // ---------- Start ----------
+  newGame();
+  renderAll(true);
+
+  // Redraw the chart when the screen size or orientation changes
+  let resizeTimer;
+  const onResize = () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(renderChart, 120); };
+  if (window.ResizeObserver) new ResizeObserver(onResize).observe($("chart"));
+  else window.addEventListener("resize", onResize);
+})();
+</script>
+</body>
+</html>
