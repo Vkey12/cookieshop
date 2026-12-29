@@ -375,6 +375,21 @@
   .scene.raid { animation: siren .4s steps(2) 5; }
   @keyframes siren { 0% { box-shadow: inset 0 0 0 200px rgba(194,69,61,.45); } 100% { box-shadow: inset 0 0 0 200px rgba(59,125,216,.45); } }
   .rival { position: absolute; bottom: 48px; left: 12px; font-size: 38px; line-height: 1; z-index: 1; display: none; }
+  /* ---------- Playing with a friend ---------- */
+  .match { display: none; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 20px; }
+  .match.show { display: grid; }
+  .match > div { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 8px 14px; min-width: 0; font-size: 13px; }
+  .match strong { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .match button { padding: 0; background: none; color: var(--brown); font-size: 13px; text-align: left; min-height: 28px; }
+  .friend-btn { width: 100%; }
+  .form-row { text-align: left; margin: 14px 0; font-size: 14px; font-weight: 600; }
+  .form-row input, .form-row select { display: block; width: 100%; margin-top: 4px; padding: 10px 12px; font: inherit; font-size: 16px; font-weight: 400; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 10px; }
+  .code { font-size: 34px; font-weight: 800; letter-spacing: .14em; margin: 10px 0; user-select: all; }
+  .or { color: var(--muted); font-size: 13px; margin: 18px 0 0; border-top: 1px solid var(--line); padding-top: 14px; }
+  .match-result { background: var(--cream); border-radius: 12px; padding: 12px 14px; margin: 14px 0; font-size: 14px; }
+  .match-result strong { display: block; font-size: 17px; }
+  .match-result .row { display: flex; justify-content: space-between; gap: 10px; margin-top: 4px; }
+
   /* Small screens: upgrades and rival options fold away so the street scene stays close to the plan. */
   .fold-btn { display: none; }
   @media (max-width: 860px) {
@@ -422,6 +437,7 @@
   </header>
 
   <div class="progress"><div id="progress"></div></div>
+  <div class="match" id="matchBar"></div>
 
   <div class="grid">
     <!-- Plan -->
@@ -981,16 +997,19 @@ const Engine = (function () {
   const SAVE = "cookieShopSave", BEST = "cookieShopBests", BADGES = "cookieShopBadges", SOUND = "cookieShopSound";
   const asObject = (v) => (v && typeof v === "object" && !Array.isArray(v) ? v : {});
 
+  const MATCH = "cookieShopMatch", NAME = "cookieShopName";
   let state, busy = false;
+  let match = null;   // the two-player room this game belongs to, if any
   let soundOn = store.get(SOUND, true) !== false;
 
-  function save() { if (state.over) store.del(SAVE); else store.set(SAVE, state); }
+  function save() { if (state.over) store.del(SAVE); else store.set(SAVE, state); syncMatch(); }
 
   function todayKey() {
     const d = new Date();
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
   }
   function startGame(mode) {
+    leaveMatch();
     state = E.newGame(mode, mode === "daily" ? "daily-" + todayKey() : Date.now() + "-" + Math.random());
     save(); hideModal(); renderAll();
   }
@@ -1164,6 +1183,8 @@ const Engine = (function () {
     $("wConf").textContent = E.accuracy(state) === 1 ? "Certain" : `${Math.round(E.accuracy(state) * 100)}% sure`;
     el.openBtn.textContent = state.over ? "Game over" : `Open the shop for Day ${state.day}`;
 
+    if (match) matchShown = match.me;
+    renderMatch();
     renderEvent();
     renderUpgrades();
     renderVentures();
@@ -1704,8 +1725,11 @@ const Engine = (function () {
         const b = bests[m === "daily" ? "daily-" + todayKey() : m];
         return `<button class="mode" data-mode="${m}"><b>${MODES[m].icon} ${MODES[m].name}</b>${MODES[m].desc}${Number.isFinite(b) ? `<em>Best: ${money(b)}</em>` : ""}</button>`;
       }).join("")}</div>
+      ${matchWarning()}
+      <button class="secondary friend-btn" id="friendBtn">👥 Play with a friend online</button>
       ${canCancel ? `<button class="ghost" id="mClose">Back to my shop</button>` : ""}`, { wide: true, dismiss: canCancel });
     $("modal").querySelectorAll("[data-mode]").forEach(b => { b.onclick = () => startGame(b.dataset.mode); });
+    $("friendBtn").onclick = () => friendMenu(canCancel);
     if (canCancel) $("mClose").onclick = hideModal;
   }
 
@@ -1728,6 +1752,7 @@ const Engine = (function () {
         <li>Secret recipe sales raise police heat. Stop any time, but a raid can still happen until the heat fades, and it takes everything.</li>
         <li>Better recipes let you charge more, and bigger ovens let you bake more.</li>
         <li>Your final score is the cash you hold, so late upgrades may not pay for themselves.</li>
+        <li>To play a friend, choose New game, then Play with a friend. You both get the same weather and events, and the most profit wins.</li>
       </ul>
       <p class="muted" style="text-align:left;font-size:14px;margin-bottom:0">Targets for ${MODES[state.mode].name}:</p>
       <div class="summary" style="margin-top:4px">${E.ranks(state.mode).slice(0, 4).map(r => `<div class="row"><span>${r[1]}</span><span>${money(r[0])}</span></div>`).join("")}</div>
@@ -1773,12 +1798,196 @@ const Engine = (function () {
         ${fresh.best !== null ? `<div class="row"><span class="muted">Your best finish</span><span>${money(fresh.best)}${fresh.record ? " 🏆 New record!" : ""}</span></div>` : ""}
         ${fresh.badges.length ? `<div class="row"><span class="muted">New achievements</span><span>${fresh.badges.map(id => ACHIEVEMENTS[id].icon).join(" ")}</span></div>` : ""}
       </div>
+      ${inMatch() ? `<div class="match-result" id="matchResult" role="status"></div>` : ""}
       <div class="btn-row"><button class="secondary" id="shareBtn">Copy result</button><button class="primary" id="playAgain">Play again</button></div>`);
+    renderMatch();
     $("playAgain").onclick = () => modeMenu(false);
     $("shareBtn").onclick = async () => {
       try { await navigator.clipboard.writeText(shareText()); $("shareBtn").textContent = "Copied ✓"; }
       catch (e) { $("shareBtn").textContent = "Couldn't copy"; }
     };
+  }
+
+  // ---------- Playing with a friend ----------
+  // Both players get the same seed, so the same weather, events and customers. Each plays their own
+  // shop at their own pace; only the day, cash and ending are shared through /api/room.
+  const POLL_MS = 5000;
+  let matchShown = null, unsent = false, talking = false;   // matchShown trails match.me so the bar can't spoil the day
+  const esc = (v) => String(v).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+  const friend = () => match && match.players[1 - match.seat];
+  const friendName = () => friend() ? esc(friend().name) : "your friend";
+  const inMatch = () => !!match && state.room === match.code;
+  const matchWarning = () => inMatch() && !state.over ? `<p class="warn" style="margin:0 0 12px">Starting another game gives up your match with ${friendName()}.</p>` : "";
+  const profitOf = (p) => signedMoney(round2(p.cash - START_CASH));
+  const progressOf = (p) => ({ complete: "Finished", bankrupt: `Closed after day ${p.played}`, raided: `Raided on day ${p.played}`, left: "Left the match" })[p.over] || `On day ${p.played + 1}`;
+
+  async function callRoom(body, code) {
+    let r, data;
+    try {
+      r = await fetch("/api/room" + (body ? "" : "?code=" + code), body ? { method: "POST", keepalive: true, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : { cache: "no-store" });
+      data = await r.json();
+    } catch (e) { throw new Error("Couldn't reach the online game. Check your connection and try again."); }
+    if (!r.ok) throw Object.assign(new Error(data.error || "Something went wrong. Try again."), { status: r.status });
+    return data;
+  }
+
+  // Called on every save: remembers our progress and sends it if it changed.
+  function syncMatch() {
+    if (!inMatch() || match.me.over) return;
+    const me = { played: state.history.length, cash: state.cash, over: state.over };
+    if (JSON.stringify(me) === JSON.stringify(match.me)) return;
+    match.me = me;
+    store.set(MATCH, match);
+    unsent = true;
+    talkToRoom();
+  }
+  const settled = () => !!match && !!match.me.over && !!friend() && !!friend().over;
+
+  function heardFrom(room) {
+    const before = friend();
+    match.players = room.players;
+    const now = friend();
+    if (!before && now) { notice(`👥 ${now.name} joined your match!`); sfx.good(); }
+    else if (before && now && !before.over && now.over && !match.me.over) notice(`👥 ${now.name}: ${progressOf(now).toLowerCase()}, ${profitOf(now)}`);
+    store.set(MATCH, match);
+  }
+
+  // One request at a time. Anything that fails is retried on the next tick.
+  async function talkToRoom() {
+    if (!match || match.gone || talking || (settled() && !unsent)) return;
+    const m = match, sending = unsent;
+    let failed = false;
+    talking = true; unsent = false;
+    try {
+      const room = await callRoom(sending ? { action: "update", code: m.code, token: m.token, ...m.me } : null, m.code);
+      if (m === match) heardFrom(room);
+    } catch (e) {
+      failed = true;
+      if (m !== match) { /* we've moved on to another game */ }
+      else if (e.status === 403 || e.status === 404) { m.gone = true; store.set(MATCH, m); }
+      else if (sending) unsent = true;
+    } finally {
+      talking = false;
+      renderMatch();
+    }
+    // Something changed while we were waiting, so send it now.
+    if (unsent && (!failed || match !== m)) talkToRoom();
+  }
+  setInterval(() => { if (!document.hidden) talkToRoom(); }, POLL_MS);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) talkToRoom(); });
+
+  function leaveMatch() {
+    const m = match;
+    match = null; unsent = false;
+    store.del(MATCH);
+    if (m && !m.gone && !m.me.over) callRoom({ action: "update", code: m.code, token: m.token, ...m.me, over: "left" }).catch(() => {});
+  }
+
+  // Finishing the month beats going bust. After that, most cash wins; if both went bust, whoever lasted longer.
+  function matchOutcome() {
+    const a = match.me, b = friend(), doneA = a.over === "complete", doneB = b.over === "complete";
+    if (b.over === "left") return 1;
+    if (doneA !== doneB) return doneA ? 1 : -1;
+    if (!doneA && a.played !== b.played) return Math.sign(a.played - b.played);
+    return Math.sign(round2(a.cash - b.cash));
+  }
+
+  function renderMatch() {
+    const bar = $("matchBar"), on = !!match && (inMatch() || !!match.me.over);
+    bar.classList.toggle("show", on);
+    if (!on) return;
+    const me = matchShown || match.me, f = friend(), line = (p) => `<span class="${p.cash >= START_CASH ? "pos" : "neg"}">${profitOf(p)}</span> <span class="muted">· ${progressOf(p)}</span>`;
+    const html = `<div><strong>You</strong>${line(me)}</div><div>${match.gone ? `<strong>Match closed</strong><span class="muted">This room has expired.</span>`
+      : f ? `<strong>${esc(f.name)}</strong>${line(f)}` : `<strong>Waiting for a friend</strong><button id="inviteAgain">Invite with code ${match.code}</button>`}</div>`;
+    if (bar.dataset.html !== html) {
+      bar.dataset.html = html;
+      bar.innerHTML = html;
+      if ($("inviteAgain")) $("inviteAgain").onclick = () => { if (!busy) inviteMenu(); };
+    }
+    if ($("inviteStatus")) $("inviteStatus").textContent = f ? `${f.name} is in! Good luck.` : "Waiting for your friend to join. You can start without them.";
+    if ($("matchResult")) {
+      const row = (name, p) => `<div class="row"><span>${name} <span class="muted">· ${progressOf(p)}</span></span><span>${profitOf(p)}</span></div>`;
+      const title = match.gone ? "This room has expired" : !f ? `Your friend hasn't joined yet. The code is ${match.code}`
+        : !settled() ? `Waiting for ${esc(f.name)} to finish…` : ["🥈 " + esc(f.name) + " wins this one", "🤝 It's a tie!", "🏆 You win!"][matchOutcome() + 1];
+      const result = `<strong>${title}</strong>${row("You", match.me)}${f ? row(esc(f.name), f) : ""}`;
+      if ($("matchResult").innerHTML !== result) $("matchResult").innerHTML = result;
+    }
+  }
+
+  function friendMenu(canCancel, code) {
+    const name = store.get(NAME, "");
+    showModal(`
+      <h3>👥 Play with a friend</h3>
+      <p class="muted">You each run your own shop with the same weather and events. After ${TOTAL_DAYS} days, the most profit wins.</p>
+      ${matchWarning() || (canCancel && !state.over && state.history.length ? `<p class="warn" style="margin:0">This replaces your current game.</p>` : "")}
+      <label class="form-row" style="display:block">Your name<input id="fName" maxlength="16" autocomplete="nickname" value="${esc(typeof name === "string" ? name : "")}"></label>
+      ${code ? "" : `<label class="form-row" style="display:block">Difficulty<select id="fMode">${["easy", "normal", "hard"].map(m => `<option value="${m}" ${m === "normal" ? "selected" : ""}>${MODES[m].name}</option>`).join("")}</select></label>
+      <button class="primary" id="fCreate">Create a match</button>
+      <p class="or">Got a code from a friend?</p>`}
+      <label class="form-row" style="display:block">Room code<input id="fCode" maxlength="7" autocapitalize="characters" autocomplete="off" spellcheck="false" value="${esc(code || "")}"></label>
+      <button class="${code ? "primary" : "secondary friend-btn"}" id="fJoin">Join match</button>
+      <p class="warn" id="fError" role="alert"></p>
+      <button class="ghost" id="fBack">Back</button>`, { dismiss: canCancel });
+    const go = async (body) => {
+      const buttons = $("modal").querySelectorAll("button");
+      store.set(NAME, $("fName").value.trim());
+      $("fError").textContent = "";
+      buttons.forEach(b => { b.disabled = true; });
+      canDismiss = false;
+      try { startMatch(await callRoom({ ...body, name: $("fName").value })); }
+      catch (e) {
+        canDismiss = canCancel;
+        buttons.forEach(b => { b.disabled = false; });
+        $("fError").textContent = e.message;
+      }
+    };
+    if ($("fCreate")) $("fCreate").onclick = () => go({ action: "create", mode: $("fMode").value });
+    $("fJoin").onclick = () => go({ action: "join", code: $("fCode").value });
+    $("fCode").onkeydown = (e) => { if (e.key === "Enter") $("fJoin").click(); };
+    $("fBack").onclick = () => modeMenu(canCancel);
+  }
+
+  function startMatch(room) {
+    leaveMatch();
+    match = { code: room.code, token: room.token, seat: room.seat, players: room.players, me: { played: 0, cash: START_CASH, over: null } };
+    store.set(MATCH, match);
+    state = E.newGame(room.mode, room.seed);
+    state.room = room.code;
+    save(); hideModal(); renderAll();
+    if (room.seat === 0) inviteMenu(); else notice(`You're playing ${friend().name}. Good luck!`);
+  }
+
+  function inviteMenu() {
+    const url = `${location.origin}${location.pathname}?room=${match.code}`;
+    showModal(`
+      <h3>Invite your friend</h3>
+      <p class="muted">Send them the link, or have them enter this code.</p>
+      <div class="code">${match.code}</div>
+      <button class="secondary friend-btn" id="iShare">${navigator.share ? "Share invite link" : "Copy invite link"}</button>
+      <p class="muted" id="inviteStatus" role="status" style="font-size:13px"></p>
+      <button class="primary" id="iStart">${state.history.length ? "Back to my shop" : "Start Day 1"}</button>`, { dismiss: true });
+    renderMatch();
+    $("iStart").onclick = hideModal;
+    $("iShare").onclick = async () => {
+      try {
+        if (navigator.share) await navigator.share({ title: "Cookie Shop", text: "Can you run a better cookie shop than me?", url });
+        else { await navigator.clipboard.writeText(url); $("iShare").textContent = "Copied ✓"; }
+      } catch (e) { if (e.name !== "AbortError" && $("iShare")) $("iShare").textContent = url; }
+    };
+  }
+
+  // Shown when the page is reopened after our game ended, so the result isn't lost.
+  function matchResultMenu() {
+    showModal(`<h3>👥 Your match</h3><div class="match-result" id="matchResult" role="status"></div><button class="primary" id="playAgain">Play again</button>`);
+    renderMatch();
+    $("playAgain").onclick = () => modeMenu(false);
+  }
+
+  function loadMatch() {
+    const m = store.get(MATCH, null);
+    if (!m || typeof m.code !== "string" || !m.me || !Array.isArray(m.players) || (m.seat !== 0 && m.seat !== 1)) return;
+    match = m;
+    unsent = true;   // in case the last update never got through
   }
 
   // ---------- Helpers ----------
@@ -1791,17 +2000,26 @@ const Engine = (function () {
 
   // ---------- Start ----------
   renderSound();
+  loadMatch();
+  const invited = (new URLSearchParams(location.search).get("room") || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 6);
+  if (invited) window.history.replaceState(null, "", location.pathname);
   const saved = E.migrate(store.get(SAVE, null));
-  if (E.validSave(saved) && !saved.over) {
-    state = saved;
+  const resumed = E.validSave(saved) && !saved.over;
+  state = resumed ? saved : E.newGame("normal", "preview");
+  // A match with no game behind it can't be continued.
+  if (match && !match.me.over && !inMatch()) leaveMatch();
+  const newInvite = invited && !(match && match.code === invited);
+  if (resumed) {
     renderAll();
     if (state.history.length) notice(`Welcome back! It's day ${state.day}.`);
-    meetRival();
+    if (newInvite) friendMenu(true, invited); else meetRival();
   } else {
-    state = E.newGame("normal", "preview");
     renderAll();
-    modeMenu(false);
+    if (newInvite) friendMenu(false, invited);
+    else if (match) matchResultMenu();
+    else modeMenu(false);
   }
+  talkToRoom();
 
   // Redraw the chart when the screen size or orientation changes (not mid-day, which would spoil the result)
   let resizeTimer;
